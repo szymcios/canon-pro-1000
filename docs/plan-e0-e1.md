@@ -1,7 +1,7 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1 i E1.2 wykonane; E1.4 częściowo (pełna historia Remote UI + audyt Accounting Manager, brak eksportu CSV); E1.3 zablokowane (SNMP niedostępny); następne E0.3 (NAS) i E1.5 (wpływ odpytywania)**  
+Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1, E1.2 i E1.7 (skrypt odczytu bez LLM) wykonane; E1.4 częściowo (pełna historia Remote UI + audyt Accounting Manager, brak eksportu CSV); E1.3 zablokowane (SNMP niedostępny); następne E0.3 (NAS) i E1.5 (wpływ odpytywania)**  
 Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.4](inventory-e1.md).
 
 ## Cel i aktualny stan
@@ -25,6 +25,7 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 | E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Częściowo wykonane (2026-12-22) — pełna historia Remote UI (47 wpisów) przeanalizowana; Accounting Manager 1.6.7 zainstalowany, magazyn i funkcje eksportu potwierdzone; brak eksportu CSV do porównania | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
 | E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Zależne od E1.1–E1.3 | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
 | E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Zależne od E1.1–E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
+| E1.7 | Lokalny skrypt odczytu wszystkich potwierdzonych źródeł bez LLM (oszczędność tokenów) | Agent lokalny | Wykonane (2026-12-22) — `scripts/read_printer.py` i `tests/test_read_printer.py`; test ręczny na drukarce OK (47 zadań); wyniki lokalnie poza repo | Jedna komenda zapisuje zanonimizowany JSON/CSV; brak setterów; sesja wylogowana; testy przechodzą |
 
 Zadania E1.1–E1.4 początkowo realizować sekwencyjnie na fizycznym urządzeniu; równoległa analiza dokumentacji i kodu jest dopuszczalna bez wysyłania zapytań. Nie uruchamiać jednocześnie kilku kolektorów testowych.
 
@@ -129,3 +130,5 @@ Zadania (status: do zaplanowania po zakończeniu E1; szczegóły techniczne usta
 | A6 | Wyniki lokalnie poza repozytorium; do repo trafiają kod, testy i zanonimizowane podsumowania | Brak prywatnych danych w historii Git |
 
 Kryterium ukończenia całego bloku: jeden zestaw skryptów CLI odczytujących wszystkie potwierdzone źródła bez udziału LLM, z testami, logami, redakcją danych wrażliwych i udokumentowanym sposobem uruchamiania.
+
+Realizacja (2026-12-22): dodano `scripts/read_printer.py` (Python 3, biblioteka standardowa + systemowy `ipptool`) oraz testy `tests/test_read_printer.py` (7 testów, wszystkie przechodzą). Skrypt czyta IPP `Get-Printer-Attributes` oraz wyłącznie gettery Remote UI (`GETINFO=0`), pobiera wszystkie strony historii zadań, redaguje identyfikatory, pomija `DOC`/`USER`, wylogowuje sesję i zapisuje `local-data/readout-*.json` oraz `local-data/jobs-*.csv` (katalog `local-data/` jest w `.gitignore`). Test ręczny na drukarce: `rc=0`, 47 zadań, 37 `OK` / 10 `CANCEL`, 27,046 ml. Uruchomienie: `python3 scripts/read_printer.py --host <adres-drukarki>` (lub `PRINTER_HOST`). A1–A4 i A6 są zrealizowane; A5 (cykliczne uruchamianie) pozostaje do decyzji po E1.5.
