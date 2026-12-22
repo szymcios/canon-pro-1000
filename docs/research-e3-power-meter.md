@@ -4,6 +4,8 @@ Status: rekomendacja do pilotażu; **2026-12-22 właściciel zakupił Shelly Plu
 
 Aktualizacja po zakupie: przed instalacją potwierdzić dokładny wariant urządzenia i czy występuje funkcja przekaźnika (opis sprzedawcy bywa mylący). Zgodnie z zasadami projektu miernik służy wyłącznie do monitorowania; nie używać sterowania przekaźnikiem ani odcinania zasilania drukarki. Odczyt lokalny (RPC/MQTT), bez wymogu chmury; po podłączeniu sprawdzić stabilność próbkowania i zgodność całki mocy z `aenergy` bez wymuszania cykli drukarki.
 
+**Status na 2026-12-22:** instalacja miernika zaplanowana na **2026-12-23**; do tego czasu temat miernika jest zamknięty — bez dalszej konfiguracji, testów i zapytań do urządzenia.
+
 ## 1. Dobór sprzętu
 
 Kandydat: **Shelly Plug PM Gen3 (EU, bez przekaźnika)**. Nie mylić z Plug S/M Gen3 z funkcją przełączania. Wi-Fi, lokalny RPC, MQTT, odczyt mocy czynnej i energii; integracja z HA opcjonalnie do wizualizacji. Cena zaobserwowana 2026-12-22: ok. 90 PLN brutto (zmienna). Producent potwierdza brak przekaźnika; opis niektórych sprzedawców może być mylący. Przed zakupem sprawdzić właściwy model i zgodność gniazda z instalacją.

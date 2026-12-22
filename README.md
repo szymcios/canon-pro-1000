@@ -1,6 +1,6 @@
 # Canon PRO-1000 — Print Guardian
 
-**Status:** E0–E1 w toku — E1.5, E1.6 i E3 offline wykonane; A5 nieuruchomione (A7–A9); Shelly Plug PM Gen3 zakupiony, nieinstalowany · 2026-12-22<br>
+**Status:** E0–E1 w toku — E1.5, E1.6 i E3 offline wykonane; A5 nieuruchomione (A7–A9); Shelly Plug PM Gen3 zakupiony, instalacja 2026-12-23 (temat zamknięty do tego czasu) · 2026-12-22<br>
 **Cel:** zmniejszyć całkowite zużycie oryginalnego atramentu LUCIA PRO podczas konserwacji, zachowując drożność głowicy PF-10, jakość wydruku i niezawodność drukarki Canon imagePROGRAF PRO-1000.
 
 ## 1. Zasady projektu

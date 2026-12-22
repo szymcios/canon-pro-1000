@@ -1,7 +1,7 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0.3 wykonane (2026-12-22) — NAS osiąga panel HTTP 200 i IPP successful-ok; E0 w toku; E1.1, E1.2, E1.4, E1.5, E1.6 i E1.7 wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 wykonane przez obserwację pojedynczego zapytania (15:46:33); A5 nieuruchomione (decyzja właściciela + A7–A9); Shelly Plug PM Gen3 zakupiony, nieinstalowany; E3 prototyp offline wykonany**
+Status: **E0.3 wykonane (2026-12-22) — NAS osiąga panel HTTP 200 i IPP successful-ok; E0 w toku; E1.1, E1.2, E1.4, E1.5, E1.6 i E1.7 wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 wykonane przez obserwację pojedynczego zapytania (15:46:33); A5 nieuruchomione (decyzja właściciela + A7–A9); Shelly Plug PM Gen3 zakupiony, instalacja zaplanowana na 2026-12-23 (temat zamknięty do tego czasu); E3 prototyp offline wykonany**
 Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.6](inventory-e1.md) · [prototyp E3](e3-prototype.md) · [badanie miernika](research-e3-power-meter.md) · [audyt E0–E1](audit-e0-e1-2026-12-22.md).
 
 ## Cel i aktualny stan
