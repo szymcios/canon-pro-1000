@@ -24,7 +24,7 @@ Dokumenty powiązane: [plan badań nad czyszczeniami](plan-cleaning-research.md)
 | wiping+idle | — | **0,013 g** |
 | idle MBK | — | 0,5 g (X2) |
 
-Uwaga: **CLN8/9/12/13/14 nie istnieją w tabeli** (numeracja przeskakuje); CLN8 „flashing" tylko w PRINT INF. Masy CLN2/7/15/17 niepodane. „Replace Printhead 20 g +" — czy CLN11 doliczany osobno, do weryfikacji (vision s.91). 1 g ≈ 1 ml (gęstość ~1,0–1,1 g/ml; kalibracja wymagana). Szczegóły: `local-data/service-guides/deep-extraction.md`.
+Uwaga: **CLN8/9/12/13/14 nie istnieją w tabeli** (numeracja przeskakuje); CLN8 „flashing" tylko w PRINT INF. Masy CLN2/7/15/17 niepodane. **Replace Printhead = CLN4 (20 g) + CLN11 (10 g) = 30 g** (zweryfikowane pozycyjnie s.91: token „+" y311 x470 łączy CLN4 i CLN11; CLN11 ma własną masę 10 g, y504). 1 g ≈ 1 ml (gęstość ~1,0–1,1 g/ml; kalibracja wymagana). Szczegóły: `local-data/service-guides/deep-extraction.md`, `masses-verify.md`.
 
 ## 2. Timingi / wyzwalacze (iPF750 SM, tab. 2-25, PDF s.91; zweryfikowane współrzędnymi)
 - **Standby:** ≥720 h (kolor) / ≥3120–9360 h (czerń) od CLN2/3/6/10 → CLN6 (5 g); ≥96 h od CLN16 → CLN16 (0); ≥1 h capped + specified dots/chip po wiping → Wiping+Idle (0,013 g).
