@@ -141,6 +141,8 @@ Koordynator scala wyniki; nie mnoży osobnych globalnych instrukcji projektu. Po
 
 ## 8. Najbliższy krok
 
+**Bieżąca lista wykonawcza:** [Plan E0–E1 — dostęp i inwentaryzacja danych](docs/plan-e0-e1.md). Status szczegółowych zadań i kryteria ukończenia utrzymujemy w tym dokumencie.
+
 Rozpocząć E0 i E1 na własnym urządzeniu lokalnie. Nie podejmować żadnej automatycznej akcji wydrukowania lub zmiany konfiguracji. Dopiero po zweryfikowaniu dostępnych pomiarów wybrać metodę zbierania danych do baseline.
 
 
