@@ -166,6 +166,13 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **SNMP UDP 161 otwarty** (korekta E1.3): OID `1.3.6.1.4.1.1602.1.5.1.6.*` = cache IVEC XML (poziomy 12 tuszy PFI-1000, MC-20=80, błędy 1500 InkLow/3250 MCAlmostFull, 35 mediów) bez auth; `prtMarkerLifeCount/PowerOnCount=0` (atrapy); supplies level=−2 (unknown). Cache = lustro ostatniego GetStatus, nie live.
 - **Bezpieczeństwo:** `g_password_enable=0` (hasło admina nieustawione) + SNMP otwarty + BJNP bez auth = dane wewnętrzne czytelne dla całego LAN. Rekomendacja: hasło admina / ACL SNMP po badaniach (decyzja właściciela, zmiana konfiguracji).
 
+### 8i. Nowe dane społecznościowe + chip MC-20 + Service Tool wersje (C3; `service-tool-inspection-research.md`)
+- **argyllcms II-2023 (Panagiotis Markolefas, PRO-1000, FW 3.010):** 4,5 roku ≈ **3200 ml / 5,5 MC-20** ⇒ ~**50/50 druk:konserwacja**; duży cykl co **5–8 mies.** (20–40 min); **MC-20 300–350 ml** (vs wcześniejsze ~250 ml — rozrzut szacunków).
+- **Luminous 117644** (tabela waste-vs-pauza): 6h→0,9 g, ≥3d→3,17 g; rekord 90 ml; parowanie MC ~32 g/5 mies. Uwiarygadnia DivinePictures / plan §10.5.
+- **Chip MC-20 (CopyTechNet/fineartprinter):** odczyty I2C 2 KB; **WE-pin zewastrowany = zapis zablokowany sprzętowo**; poziom MC liczony **firmware'owo per ID chipa** (nie surowy zapis). Implikacja: błąd 1722 „MC użyta w innej drukarce" = tracking chip ID; ważenie MC przy naturalnej wymianie pozostaje metodą fizyczną (E4.1).
+- **Service Tool wersje (Canon tabela):** v4718 Pro tab; **v4720 usunął Dump Save**; **v4906 dodał funkcje PRO-1000/500** (najlepszy darmowy, natywny 619 KB, hash `ff3314ed`); wsparcie modelowe, nie FW. „v6310"=v5302+DRM (malware repaki — unikać). Publiczny RE: `canon-megatank-reset` (skrypty Ghidra). **DIY EEPROM read niedostępne publicznie**; strategia = nagranie magistrali USB podczas jednej sesji read-only → trwały odczyt.
+- **Publiczny dump EEPROM PRO-1000 nie istnieje** — liczniki czyszczenia tylko z żywego urządzenia (service mode).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
