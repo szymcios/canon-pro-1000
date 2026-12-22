@@ -1,0 +1,91 @@
+# Zużycie tuszu w procesach czyszczenia — wiedza zebrana (baza robocza)
+
+Data: 2026-12-22<br>
+Status: **ZNALEZISKO — niezweryfikowane na naszym egzemplarzu PRO-1000 (firmware 3.010).** Do czasu weryfikacji na sprzęcie bazujemy na tym dokumencie. Wartości z oficjalnego serwisu **iPF750 (rodzina imagePROGRAF)** są przenaszalnymi hipotezami, NIE danymi serwisowymi PRO-1000; pomiary społecznościowe to obserwacje użytkowników, nie Canon. Nie traktować jako reguł produkcyjnych przed walidacją.
+Dokumenty powiązane: [plan badań nad czyszczeniami](plan-cleaning-research.md) · [E2 firmware](e2-firmware-analysis.md) · [inwentaryzacja E1](inventory-e1.md) · raporty lokalne: `local-data/service-guides/report.md`, `local-data/utility-analysis/report.md`, `local-data/accounting-analysis/report.md`.
+
+## 1. Typy czyszczeń i masy tuszu (iPF750 SM, tab. 2-24/2-25, PDF s.90–91; pozycyjnie zweryfikowane, rodzina imagePROGRAF)
+
+| Typ | Nazwa/rola (menu service mode) | Masa tuszu |
+|---|---|---|
+| CLN1 | Normal cleaning (Head Cleaning A) | **1 g** |
+| CLN2 | Ink level adjustment (regulacja ssaniem + normal) | brak osobnej masy |
+| CLN3 | Initial filling (napełnienie rurek przy instalacji) | **50 g** |
+| CLN4 | Ink drainage for head replacement (CLN-M-4, Replace P.head) | **20 g** (+ niepewne „+") |
+| CLN5 | Ink drainage for secondary transport (CLN-M-5, Move Printer) | **10 g** |
+| CLN6 | Strong (Head Cleaning B) | **5 g** |
+| CLN7 | Aging (idle ejection po wymianie heada) | brak wiersza masy |
+| CLN8 | Automatic cleaning 8 (flashing) — tylko PRINT INF, poza tab. | — |
+| CLN10 | Ink filling after secondary transport (Move Printer) | **60 g** |
+| CLN11 | Ink filling after head replacement | **10 g** |
+| CLN15 | Dot count suction (przy prescribed dots) | brak (doty niejawne) |
+| CLN16 | Precipitated ink agitation (zawór, bez ssania) | **0 g** |
+| CLN17 | Weak | brak wiersza masy |
+| wiping+idle | — | **0,013 g** |
+| idle MBK | — | 0,5 g (X2) |
+
+Uwaga: **CLN8/9/12/13/14 nie istnieją w tabeli** (numeracja przeskakuje); CLN8 „flashing" tylko w PRINT INF. Masy CLN2/7/15/17 niepodane. „Replace Printhead 20 g +" — czy CLN11 doliczany osobno, do weryfikacji (vision s.91). 1 g ≈ 1 ml (gęstość ~1,0–1,1 g/ml; kalibracja wymagana). Szczegóły: `local-data/service-guides/deep-extraction.md`.
+
+## 2. Timingi / wyzwalacze (iPF750 SM, tab. 2-25, PDF s.91; zweryfikowane współrzędnymi)
+- **Standby:** ≥720 h (kolor) / ≥3120–9360 h (czerń) od CLN2/3/6/10 → CLN6 (5 g); ≥96 h od CLN16 → CLN16 (0); ≥1 h capped + specified dots/chip po wiping → Wiping+Idle (0,013 g).
+- **Power-on:** initial install → CLN3 (50 g); both heads+inks → warunki standby; abort uncapped **z CR error** ≤72 h → CLN1 (1 g), >72 h → CLN6 (5 g); abort uncapped **bez CR error** → CLN11 (10 g); no heads → CLN10 (60 g).
+- **Power off:** specified dots/chip po wiping → Wiping+Idle (0,013 g).
+- **Przed drukiem:** <168 h capped → Idle (0,013 g); po błędzie → CLN1 (1 g).
+- **Po druku:** specified dots/chip od CLN2/3/6/1 → CLN6 (5 g); 3 min po cappowaniu → Wiping+Idle; 0,5–3 h uncapped od CLN1/2/3/6/10 → Idle MBK 0,5 g (X2).
+- **Menu:** Head Cleaning A→CLN1 (1 g); B→CLN6 (5 g); Replace Printhead→CLN4+CLN11 (20 g+10 g); Move Printer→CLN5 (10 g), power-on po wtórnej instalacji→CLN10 (60 g).
+- **„Prescribed number of dots/chip" NIEujawnione w SM** — oznaczyć jako niejawne.
+- MC-20: waste liczony dotami — ostrzeżenie ~80%, blokada ~100%.
+
+## 3. Mapowanie na PRO-1000 — protokół IVEC (potwierdzone offline ze sterownika)
+- `Cleaning/type` ∈ {`regular`, `deep`, **`choke`**}; `inkgroup` ∈ {`group1`, `group2`, `group3`}.
+- **System Cleaning = `Cleaning type=choke`** (inferencja 3:3 + BJL `SystemCleaning=@CLEANING=4ALL/4K/4CMY`).
+- Grupy atramentu (DOWIEDZIONE, `CIJLocalizeCleaningInfo.plist` klucz 462):
+  - **group1 = PM, R, C, PGY**
+  - **group2 = PBK, MBK, CO, GY**
+  - **group3 = B, Y, M, PC**
+- Hipoteza mapowania CLN (iPF) ↔ IVEC: regular≈CLN1, deep≈CLN6, choke/system≈CLN3/4/5 — **do weryfikacji**.
+- `GetStatus` czyta stan/ustawienia (w tym `auto-ink-maintenance`), ale **NIE liczniki czyszczenia** (brak purge/cleaning count w parserze). Liczniki: service mode/EEPROM (`PURGE CLN-A-*/CLN-M-*`, `INK-USE`) lub firmware.
+
+## 4. Pomiary społecznościowe (PRO-1000/1100; NIE dane Canon)
+
+| Zdarzenie | Zużycie | Wiarygodność |
+|---|---|---|
+| Initial fill/prime | ~480 ml (~50% zestawu 12×80 ml) | potwierdzone niezależnie (northlight) |
+| Pierwszy druk po >24 h | ~3 ml łącznie | wysoka (Keith Cooper, Accounting) |
+| Przerwa >6 h | ~2 g purge w MC | średnia (fredmiranda/Luminous) |
+| Przerwa 43 h | 4,3 ml | średnia (Luminous, ±10%) |
+| Cykl ~co 3 mies. (always-on) | ~50 ml | średnio-wysoka (Keith Cooper) |
+| Wyłączenie na ~tydzień → włączenie | 50–60 ml („mother-of-all dumps") | potwierdzone wielogłosowo (DPReview) |
+| Ekstremalny dump | 60–92 ml | sporne/outlier |
+| Total druk+konserwacja | ~1,85 ml/ft² | średnia |
+| Udział konserwacji | „half the ink usage" | sporne/opinia |
+
+Źródła: DPReview 4789971/4779644/4779207/4720923, Luminous 123022, fredmiranda 1954432, northlight-images review, YouTube Keith Cooper `s-kUCUh57wY`.
+
+## 5. Oficjalne stanowisko Canon (bez liczb)
+- „System cleaning **consumes a great amount of ink**. Frequent system cleaning can rapidly consume ink" (bg-045).
+- Czyszczenie może zużywać wszystkie kolory, również Chroma Optimizer.
+- Przy niskim tuszu (kod 1640 w rodzinie PIXMA): drukarka „may consume a certain amount of ink to return to printable status".
+- Canon zaleca regularne mieszanie pigmentu (~raz w tygodniu) i pozostawianie standby (canon.fi „how not to waste ink") — standby ogranicza wielkie dumpy po wyłączeniu.
+- Accounting Manager: szacunek zużycia ±15%; **wymuszone odprowadzenia przy czyszczeniu NIE są księgowane** w logu zadań.
+
+## 6. Kaseta konserwacyjna MC-20
+- Pojemność ~250 ml (~230 g) — 3 zgodne szacunki społecznościowe; Canon nie podaje oficjalnie.
+- Numer części 0628C002A*; user-replaceable; PRO-1000 i PRO-1100.
+- Poziom raportowany 0–80 (80 = ostrzeżenie o zapełnieniu); waste liczony dotami (iPF: ~80% warn, ~100% block).
+
+## 7. Jak zweryfikować na naszym sprzęcie (plan)
+1. **Service mode (tor M):** po zakupie manuala QY8-13EZ-000 → combo PRO-1000 → odczyt COUNTER/PRINT INF (`PURGE CLN-A-*/CLN-M-*`, `INK-USE1/2`, `W-INK`, `CARRIAGE`) — read-only, bez INITIALIZE, właściciel obecny.
+2. **Pomiary energii (tor B):** Shelly Plug PM Gen3 (instalacja 2026-12-23) → sygnatury zdarzeń konserwacji; korelacja z historią zadań i przerwami (E4/E5).
+3. **Ważenie (E4.1):** MC-20 nowa/przy wymianie; PFI-1000 przy normalnych wymianach; kalibracja gęstości g↔ml.
+4. **Firmware (tor F):** dekodowanie DATA000 (codebook per-kolumnowy + ramka [hdr4][body12]; region B known-plaintext + MI) → progi/objętości z tabel firmware.
+5. **IVEC GetStatus (tor S, za zgodą):** odczyt `auto-ink-maintenance` i stanu konserwacji (bidi/USB).
+
+Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorszenia wydruków kontrolnych; nie wymuszać czyszczeń ani długich przerw kosztem głowicy.
+
+## Źródła
+- Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
+- [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
+- [DivinePictures badanie zużycia](https://divinepictures.eu/2020/10/06/canon-imageprograf-pro-1000-maintenance-ink-wastage/)
+- [DPReview cleaning ink use](https://www.dpreview.com/forums/threads/some-pro-1000-1100-cleaning-ink-use-info-fyi.4789971) · [Luminous 123022](https://forum.luminous-landscape.com/index.php?topic=123022.0)
+- Sterownik PRO-1000 offline: `local-data/utility-analysis/report.md`, `local-data/accounting-analysis/report.md`.

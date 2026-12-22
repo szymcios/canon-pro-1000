@@ -202,6 +202,13 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **scan-pe (F4, wykonane; `local-data/firmware/scan-pe/report.md`):** zero sygnatur krypto (AES/SHA/MD5-init/CRC32/TEA/Blowfish/ChaCha/DES) w całym exe; 3 trafienia „zlib window” = fałszywe (tabele codepage CRT). Importy: brak crypt32/libcrypto/zlib; CryptoAPI tylko MD5 (hash). W `.text` ~0x115930 ręczny **Adler-32** (`div 65521`) → możliwe sumy adler w nagłówkach kontenera (kotwica walidacji dekodowania; `zlib.adler32`). DATA000 ≡ wnętrze .rsrc (@0x16FD1C), MD5000=MD5(DATA000). Potwierdza: dekoder po stronie drukarki, własny format (transpose/LZ-nibble + XOR/delta), nie szyfr blokowy. Sygnatura Thumb-decompressora dotyczy strony drukarki (ARM), nie exe x86.
 - Uwaga: szkielet dekodera z toru F5 (PIXMA XOR-16) wymaga adaptacji — część XOR-16 odrzucona; istotna jest struktura ramki i codebook nibble.
 
+### 10.3b F3 — ścieżka wysyłkowa aktualizatora (wf-expert; raport: `local-data/firmware/report-f3.md`)
+- **Werdykt: dekoder po stronie DRUKARKI, nie w exe (wysoka pewność).** PC = „pipeta" z MD5: zero silników krypto/kompresji, brak tabel codebook, DATA000 ≡ .rsrc bajt-w-bajt, wysyłka = surowa pakietaryzacja.
+- Transport USB: SetupDi→CreateFileW→WriteFile/DeviceIoControl (nie spooler, nie WinUSB); koperta **BJLSTART/BJLEND** + binarne bloki; negocjacja IEEE-1284 `CMD:PLI/IVEC/IVECPLI`; `MpUsbMon`.
+- **Adler-32** (~VA 0x516530) = suma pomocnicza (integralność bloków/nagłówków), nie dekoder; hdr4 ramki to raczej tag/typ (2 stałe typy + licznik col0), nie adler32(body).
+- Korekta adresów: `DATA%03d` VA **0x54FB48** (.rdata +0x401A00); .text +0x400C00. Expert bez shella → werdykt stringowy; **weryfikacja objdump w toku (subagent C)**: pętla wysyłkowa, xrefy Adler, brak loop transformacji PC-side.
+- Strategia: kontynuować region B known-plaintext + MI (dekoder printer-side → kodowanie odwracamy z payloadu). Walidacja zdekodowanego: ARM/Thumb + PIXMA_SIG + entropia (MD5000 waliduje zakodowany, nie zdekodowany).
+
 ### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
 - **Wejście = sekwencja przycisków panelu, NIE komenda USB** (lekcja G6020). Po wejściu USB re-enumeruje (normal PID → service PID); transport = **vendor control EP0 `0x41`/`0xC1`, ramka `[cmd][arg_hi][arg_lo][payload]` VERBATIM**; sesja z keyword; **commit liczników EEPROM przy czystym wyłączeniu przyciskiem Power** („accepted ≠ committed"). Konkretne bajty/PID/SR5 trzeba wywieść dla PRO-1000 (imagePROGRAF ≠ PIXMA); kształt protokołu prawdopodobnie wspólny.
 - **PRO-1000 combo nieopublikowane publicznie** — tylko płatny serwis QY8-13EZ-000 (Service Mode s.397, Cleaning s.458, Error List s.144). Społecznościowe kombinacje PIXMA niezweryfikowane (PRO-1000 nie ma Stop/Reset).
@@ -219,6 +226,12 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **Kody błędów (rozdz. 8):** Warning/Error/Service Call (service call przeżywa power-cycle, czyści się tylko startem w service mode); podsystem 84=MC, 80=head, 81/83=inktank, 01 jam, 03 cover, 06/32 media.
 - **Oficjalny serwis PRO-1000 NIE publiczny** (NDA w serwisach; płatne kopie nieoficjalne, odrzucone). Struktura PRO (Recovery Mode, Log Mode, Service Tool) potwierdzona w spisach qmanual. **Przenaszalność na PRO-1000 prawdopodobna, niepotwierdzona** (nowszy panel); combo/wartości do weryfikacji na żywym panelu. ⚠️ NIE wykonywać INITIALIZE (resetowalne: W-INK/PURGE/INK-USE CNT etc.) na PRO-1000 bez potwierdzenia.
 - Mapowanie CLN1–17 (iPF) ↔ IVEC regular/deep/choke (PRO-1000) — hipoteza do weryfikacji.
+
+### 10.4b Manual sourcing + iPF deep (subagenci A/iPF-deep; raporty: `local-data/manual-sourcing/report.md`, `local-data/service-guides/deep-extraction.md`)
+- **Zakup manuala QY8-13EZ-000 (~$9.95):** sdott-parts.com (jedyny wprost podający Parts Code QY8-13EZ-000) lub qmanual.com (= manuals.center, ten sam operator). PayPal Goods & Services; weryfikacja po pobraniu: strona tytułowa QY8-13EZ-000 + Cleaning s.458. printcopy.info NIE ma PRO-1000/PRO-500.
+- **Darmowe pełne źródło NIE istnieje** (archive.org/device.report/ManualsLib = brak; Canon tylko user manual). Darmowe częściowe: online manual Canon + ManualsLib 2-s. karta wymiany głowicy.
+- **Unikać (scam/bait/malware):** printerguider, printersmaster, wicreset, samehfix, resetmayin, ecrater, onlymanuals.com, repairmanuals.co, manualshelp.com, viczone.hk.
+- **iPF deep (pozycyjnie zweryfikowane):** masy CLN1=1 g, CLN3=50 g, CLN4=20 g, CLN5=10 g, CLN6=5 g, CLN10=60 g, CLN11=10 g, CLN16=0 g, wiping+idle=0,013 g; CLN8/9/12/13/14 nie istnieją w tabeli (CLN8 flashing tylko PRINT INF). Timingi i liczniki szczegółowo w `ink-consumption-cleaning.md` §1–2 i deep-extraction.md. Niedokończone: pełna tabela kodów błędów (PDF 296–302/314–320) + weryfikacja „20 g +" (vision) — subagent D.
 
 ### 10.5 Ilościowe zużycie konserwacji (społecznościowe, NIE dane serwisowe Canon; #3)
 | Zdarzenie | Zużycie | Wiarygodność |
