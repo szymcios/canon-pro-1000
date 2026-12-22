@@ -105,6 +105,14 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **vs iPF750:** regular ~30% niżej (0.70 vs 1 g); PRO = flagi + menu frequency, iPF = tabela timingów + 11 CLN z gramami; liczniki tylko EEPROM print (brak panelu COUNTER); Set Time = PC+2 mies.
 - **Do vision:** 11 PNG (priorytet 449/419/415/458); 9 niepewności (semantyka pól, brak mas deep/system, 22/20 min, sprzeczność 415 Head Temp Sensor, CLN↔IVEC hipoteza).
 
+### 8b. Vision OCR — rozstrzygnięcia (subagent vision; `local-data/servicemanual-analysis/vision-report.md`)
+- **s.449 tabela JEDNOWIERSZOWA potwierdzona:** jedyna kolumna PRO-1000/PRO-500, jedyny wiersz „Average amount of ink purged (g) = 0.70 ± 0.21"; PASS = średnia ≥ 0.49 g (dolna granica), 0.91 g referencyjnie. Brak wierszy deep/system/initial/power-on.
+- **s.419 EEPROM sample (transkrypcja):** `PC(N=0003 R=0000 S=0001 H=0002 T=0 C=0 I=0 LT=0)`; `CT` 12 kluczy=000 (PBK/MBK/CO/B…); `CHOKE1–3=2015/06/11` (daty); `CH=00001`, `H-VH=0000` (osobne pola); `MM(NZ=002 MN=001 MR=0 MS=0)`; `TPAGE(TTL=00009)`; `LF(025 0 6 174)`; `INK_OFF(00×12)`; `EROM CLR=01`; `IL(PM=09 R=07 C=07 PGY=09 PBK=09 MBK=08 CO=09 GY=09 B=08 Y=09 M=09 PC=09)` (poziomy tuszu); `ER(ER0=1250 ER1=1270 ER2=1250 ER3=1000 ER4=1720)` = historia błędów; `OHSN/NHSN` serial head; `P_ON(S=00001)`; `A_REG=1 M_REG=0`; „D=021.6/W=000.0" (glif D/0 niepewny).
+- **s.462 Area 4 = druga próbka EEPROM** (FW V0.600: TPAGE TTL=00005, CHOKE=2015/06/17, PC(N=0001 S=0003 H=0001)) — poszerza diff-plan.
+- **Head Temp Sensor PRO-1000 = N** (s.410 N + s.412 „Not used in PRO-1000/500" vs s.415 Y = błąd macierzy; konsensus 3:1).
+- **s.458 „Timing slit strip film" = osobny wiersz** („Where to clean"); czasy czyszczenia 3/5/2/2/1 min potwierdzone.
+- Nadal nieczytelne: glif D/0 (419), ER1 1270/127D, OHSN B/8, pojedyncze komórki macierzy 414/415 (~5 px), liczba powtórzeń dźwigni 455–457.
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
