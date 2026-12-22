@@ -181,6 +181,14 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **MC-20 chip dumps (Copytechnet 160810):** I2C 2 KB, 3 stany, offsety 0x18/0x23 (jedyne publiczne „dane pamięci" PRO-1000).
 - **Ramki USB service-mode PRO-1000 + pełny dump EEPROM: niepublikowane** (negatyw rzetelny, 4 metody).
 
+### 8k. Protokół Service Tool USB — RE statyczny (D2; `protocol-re-report.md`)
+- **Transport:** usbscan.sys, GUID `{28D78FAD-5A12-11D1-AE5B-0000F803A8C2}`, ramka 3-B `[cmd][arg_hi][arg_lo]`, vendor EP0 0xC0/0x40 (IOCTL 0x80002024); identyfikacja modelu IEEE-1284 MDL (brak VID/PID w toolu).
+- **Dispatcher SrvModeCmd 0x40A040:** Dump Save id1123 descr `[00 02 01 3A]`; EEPROM Save handler 0x40BA30 (.txt).
+- 🔒 **Bariera EncComm (szyfrowana baza komend + komunikacja, codec własny) — wire-ramki EEPROM Save nieodtworzone; DIY read-only zablokowane.**
+- **v4718-native:** PRO-1000/500/10/1 w tabeli; brak bramkowania FW (model-based); zero importów sieciowych (czysty). v4906/v5103 chińska nakładka.
+- **Mapa read/write:** EEPROM Save/Dump/Head Dump/Color Calib/Media = read; Ink Filling/Set Time/User Cleaning OFF/Reset/Set-y/Alignment/**Write S/N**/PRINT = write/ryzykowne.
+- **Ścieżka do żywych liczników:** nagranie USBPcap/usbmon podczas jednej sesji read-only z native v4718 (VM offline) → trwały odczyt; **decyzja właściciela** (ryzyko blokada SD na FW 3.010).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
