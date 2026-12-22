@@ -46,6 +46,9 @@ READONLY_GETTERS = [
     ("use_record", "ut_get_use_record.cgi"),
 ]
 
+DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK = 235.0
+DEFAULT_INK_TANK_VOLUME_ML = 80.0
+
 JOB_FIELDS = [
     "START_TIME",
     "END_TIME",
@@ -58,6 +61,7 @@ JOB_FIELDS = [
     "COMP_IMPRESSION",
     "USED_AREA",
     "TOTAL_INK",
+    "COST_PLN_GROSS",
     "InkPmz",
     "InkRed",
     "InkCia",
@@ -278,7 +282,30 @@ def _as_float(value) -> float:
         return 0.0
 
 
-def summarize_jobs(jobs) -> dict:
+def gross_pln_per_ml(
+    price_per_tank: float = DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK,
+    tank_ml: float = DEFAULT_INK_TANK_VOLUME_ML,
+) -> float:
+    """Return gross PLN per ml from a gross price per ink tank."""
+    if price_per_tank <= 0 or tank_ml <= 0:
+        raise ValueError("Cena i pojemność muszą być większe od zera")
+    return price_per_tank / tank_ml
+
+
+def add_job_cost(job: dict, gross_pln_per_ml_value: float) -> dict:
+    """Add gross ink cost in PLN to one job (ink only, uniform price per ml)."""
+    out = dict(job)
+    out["COST_PLN_GROSS"] = round(_as_float(out.get("TOTAL_INK")) * gross_pln_per_ml_value, 4)
+    return out
+
+
+def _job_cost(job: dict, gross_pln_per_ml_value: float) -> float:
+    if job.get("COST_PLN_GROSS") not in (None, ""):
+        return round(_as_float(job.get("COST_PLN_GROSS")), 4)
+    return round(_as_float(job.get("TOTAL_INK")) * gross_pln_per_ml_value, 4)
+
+
+def summarize_jobs(jobs, gross_pln_per_ml_value: float = DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK / DEFAULT_INK_TANK_VOLUME_ML) -> dict:
     """Aggregate job history without exposing private fields."""
     statuses = {}
     ok_jobs = []
@@ -303,20 +330,30 @@ def summarize_jobs(jobs) -> dict:
         field: round(sum(_as_float(j.get(field)) for j in ok_jobs), 3)
         for field in INK_FIELDS
     }
+    per_color_cost = {
+        field: round(sum(_as_float(j.get(field)) for j in ok_jobs) * gross_pln_per_ml_value, 4)
+        for field in INK_FIELDS
+    }
     per_month = {}
     for job in jobs:
         when = date_key(job.get("START_TIME"))
         if not when:
             continue
         key = when.strftime("%Y-%m")
-        entry = per_month.setdefault(key, {"jobs": 0, "ok": 0, "ok_total_ink_ml": 0.0})
+        entry = per_month.setdefault(
+            key, {"jobs": 0, "ok": 0, "ok_total_ink_ml": 0.0, "ok_cost_pln_gross": 0.0}
+        )
         entry["jobs"] += 1
         if job.get("STATUS") == "OK":
             entry["ok"] += 1
             entry["ok_total_ink_ml"] += _as_float(job.get("TOTAL_INK"))
+            entry["ok_cost_pln_gross"] += _job_cost(job, gross_pln_per_ml_value)
     for entry in per_month.values():
         entry["ok_total_ink_ml"] = round(entry["ok_total_ink_ml"], 3)
+        entry["ok_cost_pln_gross"] = round(entry["ok_cost_pln_gross"], 4)
 
+    all_cost = sum(_job_cost(j, gross_pln_per_ml_value) for j in jobs)
+    ok_cost = sum(_job_cost(j, gross_pln_per_ml_value) for j in ok_jobs)
     return {
         "total": len(jobs),
         "statuses": dict(sorted(statuses.items())),
@@ -326,7 +363,10 @@ def summarize_jobs(jobs) -> dict:
         "ok_min_ink_ml": round(min(ok_ink), 3) if ok_ink else None,
         "ok_max_ink_ml": round(max(ok_ink), 3) if ok_ink else None,
         "ok_mean_ink_ml": round(sum(ok_ink) / len(ok_ink), 3) if ok_ink else None,
+        "ok_total_cost_pln_gross": round(ok_cost, 4),
+        "all_total_cost_pln_gross": round(all_cost, 4),
         "ok_ink_by_field_ml": per_color,
+        "ok_cost_by_field_pln_gross": per_color_cost,
         "by_month": dict(sorted(per_month.items())),
     }
 
@@ -349,7 +389,12 @@ def parse_job_page(response: dict):
     return total, start, jobs
 
 
-def read_job_history(client: RemoteUIClient, page_size: int = 10, max_pages: int = 100):
+def read_job_history(
+    client: RemoteUIClient,
+    page_size: int = 10,
+    max_pages: int = 100,
+    gross_pln_per_ml_value: float = DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK / DEFAULT_INK_TANK_VOLUME_ML,
+):
     """Read all pages of Remote UI job history (read-only GETINFO)."""
     jobs = []
     seen = set()
@@ -373,7 +418,7 @@ def read_job_history(client: RemoteUIClient, page_size: int = 10, max_pages: int
             if key in seen:
                 continue
             seen.add(key)
-            jobs.append(job)
+            jobs.append(add_job_cost(job, gross_pln_per_ml_value))
             new_jobs += 1
         if len(jobs) >= total or new_jobs == 0:
             break
@@ -385,7 +430,7 @@ def read_job_history(client: RemoteUIClient, page_size: int = 10, max_pages: int
         "jobs": jobs,
         "pages_read": pages,
         "total_reported": total,
-        "summary": summarize_jobs(jobs),
+        "summary": summarize_jobs(jobs, gross_pln_per_ml_value=gross_pln_per_ml_value),
     }
 
 
@@ -461,7 +506,11 @@ def read_ipp(host: str, timeout: float = 8.0) -> dict:
     return parse_ipptool_output(result.stdout)
 
 
-def collect_remote_ui(host: str, timeout: float = 8.0) -> dict:
+def collect_remote_ui(
+    host: str,
+    timeout: float = 8.0,
+    gross_pln_per_ml_value: float = DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK / DEFAULT_INK_TANK_VOLUME_ML,
+) -> dict:
     """Open a read-only Remote UI session, collect getters/job history, log out."""
     client = RemoteUIClient(host, timeout=timeout)
     try:
@@ -469,7 +518,7 @@ def collect_remote_ui(host: str, timeout: float = 8.0) -> dict:
         data = {}
         for name, endpoint in READONLY_GETTERS:
             data[name] = redact_remote_ui(client.getter(endpoint))
-        data["job_history"] = read_job_history(client)
+        data["job_history"] = read_job_history(client, gross_pln_per_ml_value=gross_pln_per_ml_value)
         return data
     finally:
         client.logout()
@@ -502,6 +551,18 @@ def main(argv=None) -> int:
     parser.add_argument("--host", default=os.environ.get("PRINTER_HOST"), help="Adres IPv4 lub nazwa drukarki (lub PRINTER_HOST)")
     parser.add_argument("--out-dir", default="local-data", help="Katalog wyjściowy (domyślnie local-data/)")
     parser.add_argument("--timeout", type=float, default=8.0, help="Limit czasu pojedynczego zapytania w sekundach")
+    parser.add_argument(
+        "--ink-price-gross-pln",
+        type=float,
+        default=DEFAULT_INK_PRICE_GROSS_PLN_PER_TANK,
+        help="Cena brutto PLN za jeden tank tuszu (domyślnie 235 zł)",
+    )
+    parser.add_argument(
+        "--ink-tank-ml",
+        type=float,
+        default=DEFAULT_INK_TANK_VOLUME_ML,
+        help="Pojemność tanku w ml (domyślnie 80 ml)",
+    )
     parser.add_argument("--skip-ipp", action="store_true", help="Pomiń odczyt IPP")
     parser.add_argument("--skip-remote-ui", action="store_true", help="Pomiń odczyt Remote UI")
     args = parser.parse_args(argv)
@@ -510,11 +571,23 @@ def main(argv=None) -> int:
         parser.error("Podaj --host lub ustaw zmienną środowiskową PRINTER_HOST")
     if args.skip_ipp and args.skip_remote_ui:
         parser.error("Nie można pominąć obu źródeł")
+    try:
+        unit_price = gross_pln_per_ml(args.ink_price_gross_pln, args.ink_tank_ml)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     report = {
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "read_only": True,
         "source": "Canon PRO-1000 series",
+        "pricing": {
+            "currency": "PLN",
+            "gross": True,
+            "ink_price_gross_pln_per_tank": args.ink_price_gross_pln,
+            "ink_tank_volume_ml": args.ink_tank_ml,
+            "ink_price_gross_pln_per_ml": round(unit_price, 6),
+            "scope": "tylko tusz; bez papieru, energii i kasety konserwacyjnej; jednolita cena dla wszystkich kolorów",
+        },
         "ipp": None,
         "remote_ui": None,
         "errors": [],
@@ -530,7 +603,9 @@ def main(argv=None) -> int:
 
     if not args.skip_remote_ui:
         try:
-            report["remote_ui"] = collect_remote_ui(args.host, timeout=args.timeout)
+            report["remote_ui"] = collect_remote_ui(
+                args.host, timeout=args.timeout, gross_pln_per_ml_value=unit_price
+            )
         except Exception as exc:
             report["errors"].append({"source": "remote_ui", "error": str(exc)})
             exit_code = 1
@@ -560,6 +635,8 @@ def main(argv=None) -> int:
             job_summary.get("statuses"),
             "OK ml",
             job_summary.get("ok_total_ink_ml"),
+            "koszt OK PLN brutto",
+            job_summary.get("ok_total_cost_pln_gross"),
         )
     for error in report["errors"]:
         print(f"Błąd {error['source']}: {error['error']}", file=sys.stderr)

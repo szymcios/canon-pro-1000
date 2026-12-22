@@ -116,6 +116,13 @@ class JobHistoryTests(unittest.TestCase):
         self.assertEqual(summary["total"], 2)
         self.assertEqual(summary["statuses"], {"CANCEL": 1, "OK": 1})
         self.assertEqual(summary["ok_total_ink_ml"], 1.605)
+        self.assertEqual(summary["ok_total_cost_pln_gross"], 4.7147)
+
+    def test_default_gross_price_per_ml(self):
+        self.assertAlmostEqual(rp.gross_pln_per_ml(235.0, 80.0), 2.9375)
+        self.assertAlmostEqual(rp.gross_pln_per_ml(), 2.9375)
+        with self.assertRaises(ValueError):
+            rp.gross_pln_per_ml(235.0, 0)
 
     def test_read_job_history_paginates_until_total(self):
         test_case = self
@@ -143,8 +150,12 @@ class JobHistoryTests(unittest.TestCase):
         self.assertEqual(client.calls, [0, 10, 20])
         self.assertEqual(len(result["jobs"]), 3)
         self.assertEqual(result["summary"]["ok_total_ink_ml"], 1.5)
+        self.assertEqual(result["summary"]["ok_total_cost_pln_gross"], 4.4063)
         self.assertEqual(result["summary"]["statuses"], {"CANCEL": 1, "OK": 2})
         self.assertEqual(result["total_reported"], 3)
+        self.assertEqual(result["jobs"][0]["COST_PLN_GROSS"], 2.9375)
+        self.assertEqual(result["jobs"][1]["COST_PLN_GROSS"], 1.4688)
+        self.assertEqual(result["jobs"][2]["COST_PLN_GROSS"], 0.0)
 
 
 if __name__ == "__main__":
