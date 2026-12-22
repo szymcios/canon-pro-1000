@@ -228,6 +228,15 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **Pełny obraz NIE złożony; tabele konserwacji niedostępne** (w skompresowanym ciele).
 - 🔥 **Najsilniejszy trop: dekompresor w head ARM bootstrap** (zdekodowany). `arm_disasm.py` (ARMv7 LE, COND naprawiony). Kontynuacja: disasembluj head → pętla dekompresji → format tokenu → dekoder Canon LZ/delta → ciało segment po segmencie → obraz + walidacja (cond-E/magics/entropia/MD5). **Subagent LZ kontynuacja (qwen4-max) w toku.**
 
+### 10.3e LZ ZŁAMANA + PEŁNY OBRAZ + słownik konserwacji (subagent LZ qwen4-max; `local-data/firmware/lz/`)
+- **Segmentacja:** payload = [ff tag][seg0–4 zlib, size32 LE, rekordy 4-B wyrównane] + ~93,76 MB NIESKOMPRESOWANE (kod ARM/Thumb, 41 PNG, UI/XML/XMP). 5 seg zlib = 4×1 MiB+202272 = 4 396 576 B (adler OK). „544 fałszywe nagłówki" = PNG IDAT (78 da) + Thumb.
+- **Pełny obraz ZŁOŻONY: firmware_image.bin = 98 159 568 B (98,16 MB)**, sha256 e83d962e…, wektory ARM, 41 PNG, entropia 6.386. (~145 MB szacunek = codebook+overhead; realny 98 MB.)
+- 🔥 **Słownik NVRAM konserwacji @0x008db000–0x008dc400:** `AutoCleaningInterval`, `LastClnTimeA/B/C`, `LastChokeClnTimeHbA/B/C`, `LastAgitateTime`, `LastCapOpenTime/LastCapTime`, `CapOpenTimeA/B/C`, `CapCloseTime1–5`, `ChokeCleaningHbA/B/C`, `CleaningTypeA/B/C`, `ServiceAutoCleaningOffFlag`, `WearingTankAgitateFlag`, `InkConsumpNg/Mg`, `InkLevel/InkStatus`, `PvCntA/B`, `HardOnTime`, `WastInkClearFlag`, `DotCountKAdj{12 kanałów}`.
+- **Parametry silnika @0x02a11e00–0x02a12600:** suction_N_ka_*, move_wipe_spd/slt_*, move_pump_spd_*, tear_off_cap_nmv_*, RemoveInkHeadChangeSuction_N_ex*, DetectTimes/Limit{CA,DA,FA,GA,HA,IA,KA,LA}, ChokeSuction_HB_A.
+- **IVEC typy @0x0080a525/0x009941dd:** regular.deep/agitation/choke/flashing/RollerCleaning(roller,platen)/TestPrint(nozzle_check,auto_registration…); cmd set CA_IVEC1TYPE5_IJP.BJL,BJRaster3,BSCCe,NCCe,IVEC,IVECPLI.
+- **Żywe wartości liczników w EEPROM drukarki**; firmware = słownik pozycji + domyślne; progi 720h/96h nie zlokalizowane jako wartości (do ekstrakcji z kodu).
+- Uczciwość: adler potwierdzony dla 5 seg compressed; nieskompresowane walidowane stringami/kodem/PNG. Następny krok: ekstrakcja wartości progów/objętości + tabela dispatch IVEC z kodu; korelacja NVRAM z EEPROM sample (PC/CT/CHOKE).
+
 ### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
 - **Wejście = sekwencja przycisków panelu, NIE komenda USB** (lekcja G6020). Po wejściu USB re-enumeruje (normal PID → service PID); transport = **vendor control EP0 `0x41`/`0xC1`, ramka `[cmd][arg_hi][arg_lo][payload]` VERBATIM**; sesja z keyword; **commit liczników EEPROM przy czystym wyłączeniu przyciskiem Power** („accepted ≠ committed"). Konkretne bajty/PID/SR5 trzeba wywieść dla PRO-1000 (imagePROGRAF ≠ PIXMA); kształt protokołu prawdopodobnie wspólny.
 - **PRO-1000 combo nieopublikowane publicznie** — tylko płatny serwis QY8-13EZ-000 (Service Mode s.397, Cleaning s.458, Error List s.144). Społecznościowe kombinacje PIXMA niezweryfikowane (PRO-1000 nie ma Stop/Reset).

@@ -121,6 +121,13 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **Adjustment/Settings (s.403):** initial ink filling 22 min, ink system check 1.5, LF corr 2.5, auto alignment 3.5, dynamic 4, multi-sensor 4; time setting = PC+2 mies.; wetting liquid counter setting; platen pump counter resetting.
 - **Kluczowe strony DO TRANSKRYPCJI (z TOC s.401):** Service Tool Functions **Auto s.406 / Pro s.409 / Supported by model s.414**; **EEPROM Information s.418** (glossary PC/CT?); Initial Ink Filling s.426; EEPROM Saving s.429 / Head EEPROM Dump s.431 / EEPROM Dump Saving s.437; **Wetting Liquid Counter s.440**; **Platen Pump Counter s.442**; Measurement Ink Purged s.449 (mam); What to Do after PH Replacement s.450.
 
+### 8d. Słownik parametrów konserwacji z FIRMWARE (subagent LZ; `local-data/firmware/lz/maintenance-strings.md`)
+- **Pełny firmware złożony (98 MB).** Słownik NVRAM @0x008db000 — nazwy parametrów konserwacji producenta: `AutoCleaningInterval`, `LastClnTimeA/B/C`, `LastChokeClnTimeHbA/B/C`, `LastAgitateTime`, `CapOpenTimeA/B/C`, `CapCloseTime1–5`, `ChokeCleaningHbA/B/C`, `CleaningTypeA/B/C`, `ServiceAutoCleaningOffFlag`, `WearingTankAgitateFlag`, `InkConsumpNg/Mg`, `PvCntA/B`, `HardOnTime`, `WastInkClearFlag`.
+- **12 kanałów:** DotCountKAdj{Pm,R,C,Pgy,Mbk,Pbk,B,Co,Gy,Y,M,Pc}.
+- **Silnik pompy/ssania @0x02a11e00:** suction_N_ka_*, move_pump_spd_*, move_wipe_spd_*, tear_off_cap_nmv_*, RemoveInkHeadChangeSuction_N_ex*, DetectTimes/Limit{CA…LA}, ChokeSuction_HB_A.
+- **IVEC typy:** regular.deep/agitation/choke/flashing/RollerCleaning/nozzle_check.
+- Żywe wartości liczników w EEPROM; firmware = słownik + domyślne. **Progi czasowe/objętości do ekstrakcji z kodu** (następny krok). Korelacja z EEPROM sample (manual s.419: PC/CT/CHOKE).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)

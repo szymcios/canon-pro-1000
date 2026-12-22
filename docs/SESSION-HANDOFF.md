@@ -18,7 +18,7 @@
 ## 1. Stan torów (plan: `docs/plan-cleaning-research.md`)
 | Tor | Stan |
 |---|---|
-| **F — firmware offline** | codebook ZŁAMANY; **LZ = zlib/deflate** (odczytane z head ARM); head→ARM bootstrap 17,7 KB; payload_stream.bin 96,6 MB gotowy; **pełny obraz ~145 MB w trakcie składania (segmentacja)** — subagent LZ pracuje |
+| **F — firmware offline** | **PEŁNY OBRAZ ZŁOŻONY (98 MB)**; codebook złamany, LZ=zlib/deflate; **słownik NVRAM konserwacji ZNALEZIONY** (AutoCleaningInterval/LastClnTime/ChokeCleaning/CapOpenTime/DotCountKAdj 12 kanałów/parametry silnika); next: ekstrakcja wartości progów/objętości z kodu |
 | **D — sterownik lokalny** | WYKONANE: IVEC potwierdzony (regular/deep/choke, grupy→kolory, SystemCleaning=choke); kody błędów/mediów; GetStatus bez liczników czyszczenia |
 | **S — sieć read-only** | IPP/Remote UI zinwentaryzowane (E1); IVEC GetStatus kandydat (zgoda); BJNP/PIPS = transport Accounting (SNMP niewymagany); brak liczników czyszczenia w utility |
 | **M — service mode/manual** | manual QY8-13EZ-000 POBRANY lokalnie; combo s.405 zweryfikowane; EEPROM counters (PC/CT/CHOKE); Service Tool research; **transkrypcje właściciela w docs/servicemanual/** |
@@ -53,8 +53,9 @@
 - **E4 (gitignore):** `local-data/e4-classification/` (framework.md, signatures.json), `local-data/e4-adapter/` (adapter.py, 56 testów, fixtures).
 - **Skrypty (pushowane):** `scripts/read_printer.py`, `scripts/collector.py`, `firmware/firmware_probe.py`.
 
-## 5. SUBAGENT W TOKU (przejąć w nowej sesji)
-- **LZ segmentacja** (ses_d6142f6ccffe2zJsghKQwLEYwc, qwen4-max): składa pełny firmware_image.bin (~145 MB) z payload_stream.bin; problem segmentacji (5 segs 78 9c OK, 544 fałszywe; większość segmentów 78 da/zmienny deskryptor). **Wyniki wylądują w `local-data/firmware/lz/`** (firmware_image.bin pełny, maintenance-strings.md, decode_segments3.py, report.md). Nowa sesja: sprawdzić te pliki; jeśli pełny obraz złożony → szukać tabel konserwacji (cleaning/purge/CLN/agitation/progi/objętości).
+## 5. SUBAGENCY — wszystkie zakończone
+- **LZ segmentacja ZAKOŃCZONA (qwen4-max):** pełny obraz ZŁOŻONY `local-data/firmware/lz/firmware_image.bin` (98 159 568 B, sha256 e83d962e…); **słownik konserwacji ZNALEZIONY** `lz/maintenance-strings.md` (185 linii: NVRAM AutoCleaningInterval/LastClnTime/ChokeCleaning/CapOpenTime/DotCountKAdj 12 kanałów; parametry silnika suction/pump/wipe; IVEC typy). Segmentacja: 5 seg zlib (4×1 MiB+202272, adler OK) + ~93,76 MB nieskompresowane (kod/PNG/UI); „fałszywe nagłówki"=PNG IDAT. `lz/report.md` finalny.
+- **Nowa sesja:** przeczytać maintenance-strings.md; wyekstrahować konkretne wartości progów czasowych/objętości + tabelę dispatch IVEC z kodu (progi 720h/96h nie zlokalizowane jako wartości); skorelować NVRAM z EEPROM sample (PC/CT/CHOKE).
 - Pozostałe subagenty zakończone (wyniki w local-data + zintegrowane w planie).
 
 ## 6. DECYZJE PENDING (właściciel)
