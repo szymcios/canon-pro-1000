@@ -139,7 +139,7 @@ Szczegóły: [audyt E0–E1 z 2026-12-22](audit-e0-e1-2026-12-22.md). Dodatkowe 
 
 | ID | Zadanie | Status |
 |---|---|---|
-| E0.6 | Zebrać stan początkowy, wymiany wkładów i MC-20 oraz ustalić kompletność historii do hipotetycznego bilansu historycznego | Do wykonania; dane od właściciela |
+| E0.6 | Zebrać stan początkowy, wymiany wkładów i MC-20 oraz ustalić kompletność historii do hipotetycznego bilansu historycznego | Częściowo: brak wymian, po konfiguracji ok. 30–40% tuszu, ok. 50 wydruków wg pamięci; dokładna data, stan MC po konfiguracji i kompletność historii niepotwierdzone |
 | A7 | Poprawić brak danych vs zero, kompletność historii i deduplikację; dodać testy przypadków brzegowych | Do wykonania |
 | A8 | Wymusić allowlistę pól i parametrów read-only, zabezpieczyć TLS i redakcję błędów; rozszerzyć testy | Do wykonania |
 | A9 | Rozdzielić lekki odczyt stanu od pełnej historii, dodać tryb bez sieci i testy awarii; zweryfikować zależności NAS | Do wykonania |
