@@ -7,7 +7,7 @@
 > - **T — narzędzia bez tokenów** (`ses_d611d1accffe…`, flash) ✅ ZAKOŃCZONE: fitz 1.26.5 + Swift/Vision OCR on-device (0 tokenów, conf 1.00); 471/471 stron tekstowych; fulltext-search/ (pages, matrix, supported-functions, tools/ocr.swift, report.md, search-results.md). Glossary PC/CT definitywnie BRAK; progi 720/96h NIE w manualu.
 > - **M — transkrypcje** (`ses_d61216a84ffe…`, qwen3.8-max) ✅ ZAKOŃCZONE: docs/servicemanual/12–15 + appendix 09 (EEPROM s.416–419, Initial Fill s.426–427, Wetting s.440–441, Platen Pump s.442–443, s.414 kolumna PRO 100%). cleaning-parameters.md/.json uzupełnione. Nic nie czeka na vision.
 > - **ST — Service Tool dostępność** (`ses_d611d1acdffe…`, flash) ✅ ZAKOŃCZONE: tylko nieautoryzowane kopie; v4718 gratis (shpgn/easyFIXS), v6310/v5610 eBay ~$6; malware fakt (datvietcomputer VT36/69); brak read-only alternatywy dla liczników. Raport: service-tool-availability-report.md.
-> - **N — głęboki rekonesans sieciowy** (`ses_d6118cac9ffe…`, qwen4-max) 🔄 W TOKU: mapa read-only + **testy kontroli dostępu well-formed** (wyjątek właściciela). Trop IVEC counter przekazany. Wynik: local-data/network-deep/. Może delegować ≤2 subagentów.
+> - **N — głęboki rekonesans sieciowy** (`ses_d6118cac9ffe…`, qwen4-max) ✅ ZAKOŃCZONE: kompletna mapa read-only + testy kontroli dostępu well-formed. 🔥 SNMP UDP 161 otwarty (korekta E1) + cache IVEC XML bez auth; 🔥 IVEC `counter` = **skumulowane zużycie** (12 kanałów + A4=70 + m²), NIE liczniki czyszczenia; **liczniki czyszczenia tylko EEPROM/service mode**; BJNP/PIPS joblog 1:47 bez auth (schema 26 pól, ml×1000/m²×10000); eksport joblog.open 47/47; sesja RUI bez hasła (`g_password_enable=0`). Wynik: local-data/network-deep/ (report.md, data-map.md, candidates-pending.md, probes/). Zero anomalii urządzenia.
 > - **Wyjątek właściciela (jawny, 2026-12-22):** N upoważniony do testów kontroli dostępu well-formed (GET endpointów bez logowania, BJNP/PIPS bez auth, IPP vendor, IVEC GetStatus/counter). NADAL ZAKAZANE: exploity/fuzzing/malformed, brute-force/zgadywanie poświadczeń, zmiany konfiguracji/zadań druku/czyszczeń/SETINFO/zapisy EEPROM/firmware. Warunek: bez awarii i bez trwałej zmiany firmware. Auth = kandydaci do decyzji (poświadczenia tylko z ręki właściciela).
 
 ## 0. Cel i granice (trwałe)
@@ -21,14 +21,14 @@
 |---|---|
 | **F — firmware offline** | ✅ **PEŁNY OBRAZ 98 MB** (sha256 MATCH); segmentacja rozwiązana; słownik NVRAM + **IVEC servicetype="counter"/"pli"** + liczniki PlatenPumpCnt/VWetLiquid/CleaningDotcntLow/Protect4/5; next: parsowanie kodu ARM/Thumb → wartości progów/objętości + dispatch IVEC |
 | **D — sterownik lokalny** | ✅ WYKONANE: IVEC (regular/deep/choke, grupy→kolory, SystemCleaning=choke); kody błędów/mediów; GetStatus bez liczników czyszczenia |
-| **S — sieć read-only** | **N w toku (interim):** 🔥 SNMP UDP 161 OTWARTY (korekta E1) + **OID 1602.1.5.1.6.* = cache IVEC XML bez auth**; Remote UI sesja SBID bez hasła (`g_password_enable=0`); eksport joblog.open; IVEC-over-HTTP `/canon/ij/command2/port1` servicetype counter/pli/joblog; brak liczników czyszczenia w IPP/GetStatus(maintenance) — kandydat counter w toku |
+| **S — sieć read-only** | ✅ **N ZAKOŃCZONE:** SNMP UDP 161 otwarty (korekta E1) + OID 1602.1.5.1.6.* cache IVEC bez auth; **IVEC counter = skumulowane zużycie** (12 kanałów, A4=70, m²) bez auth; BJNP/PIPS joblog 1:47 bez auth (26 pól, ml×1000/m²×10000); RUI sesja bez hasła + joblog.open 47/47; **liczniki czyszczenia NIEDOSTĘPNE sieciowo → tylko EEPROM/service mode**; kandydaci WSD/CHMP/Accounting |
 | **M — service mode/manual** | ✅ transkrypcje 00–15 + appendix 09; **glossary PC/CT definitywnie BRAK**; combo s.405; EEPROM counters (PC/CT/CHOKE) semantyka ❓→diff; Service Tool dostępność rozstrzygnięta (ST) |
 | **B — pomiary E4/E5** | framework + adapter Shelly/IPP (56 testów OK); Shelly instalacja **2026-12-23**; E4 nieuruchomione; MC-20 nowa dostawa 2026-12-23 (zważyć) |
 | **R — research** | ✅ WYKONANE: GitHub RE, fora, manual sourcing, Service Tool, firmware versions |
 
 ## 2. Kluczowe ustalenia (VERIFIED)
 - **Protokół IVEC PRO-1000:** `Cleaning type=regular/deep/choke`, `inkgroup group1=PM/R/C/PGY, group2=PBK/MBK/CO/GY, group3=B/Y/M/PC`; SystemCleaning=choke; filtr Command2CanonIJ2; model 462. **NOWE: `servicetype="counter"` @0x805e31, `"pli"` @0x8068c9** (kandydat odczytu liczników).
-- **Dostęp sieciowy bez auth (N interim, dowody probes/):** SNMP UDP 161 otwarty (community public; korekta E1.3); **OID 1.3.6.1.4.1.1602.1.5.1.6.* = cache pełnych IVEC XML** (GetStatus print: 12 tuszy PFI-1000, MC-20=80, błędy 1500/3250; maintenance; GetCapability media 35). Remote UI: sesja SBID **bez hasła** (`g_password_enable=0` w publicznym model.js); bez sesji gettery → RW_SES_NG. Eksport historii: `joblog_all.open`→POST `joblog.open`→200 (77 KB). Nowe gettery: ut_use_record_access_count/get_job_status/get_printer_status/dummyGET. IVEC-over-HTTP `/canon/ij/command2/port1` (counter/pli/joblog). BJNP TCP 8611 po UDP discovery (~30 s). IPP 106 atrybutów, brak liczników; IPPS TLS fail→abort. `ut_get_use_record` bezużyteczny.
+- **Dostęp sieciowy bez auth (N ✅, dowody probes/):** SNMP UDP 161 otwarty (public; korekta E1.3); OID 1.3.6.1.4.1.1602.1.5.1.6.* = cache IVEC XML (12 tuszy PFI-1000, MC-20=80, błędy 1500/3250, 35 mediów). **IVEC GetStatus counter = skumulowane zużycie**: ink_accumulated_info PM68/R69/C70/PGY68/MBK75/PBK70/B70/CO72/GY70/Y71/M68/PC67, total_sheets_a4=70, medium area 21814/14329/8388 (semantyka H: ml/A4/m²×10000, diff do walidacji). BJNP/PIPS joblog range 1:47 bez TestAuthentication, schema 26 pól (ml×1000, m²×10000, mm×100). RUI sesja SBID bez hasła (g_password_enable=0); joblog.open 47/47. **Liczniki czyszczenia (PC/CT/CHOKE/PlatenPumpCnt/CleaningDotcnt/Protect4/5) NIEDOSTĘPNE przez żaden kanał sieciowy → EEPROM/service mode.** IPP 106 atrybutów brak liczników; IPPS TLS fail; ut_get_use_record bezużyteczny.
 - **Masa regular Cleaning = 0.70 ± 0.21 g** (manual s.449, tabela jednowierszowa, PASS ≥0.49 g). Deep/system/initial: BRAK mas w manualu.
 - **Czasy:** user cleaning 4 min, deep 5 min, initial filling ~20 min (s.426) vs 22 (s.403) = sprzeczność; s.458 „Cleaning" = fizyczne wacikiem (NIE ink-purge).
 - **Service-mode combo (s.405):** [Stop]+[ON]→5×Stop; wymaga PC+Service Tool v.4.718 (s.414); liczniki przez EEPROM Save/Dump (NIE panel COUNTER).
@@ -64,7 +64,7 @@
 
 ## 5. SUBAGENCY sesji wznowionej
 - **F/T/M/ST ✅ zakończone** (wyniki w local-data + zintegrowane w plan §11 / ink §8e–8g / transkrypcje 12–15). F: pełny obraz + IVEC counter + nowe NVRAM; T: narzędzia 0-tokenów + sweep glossary; M: transkrypcje 12–15; ST: Service Tool dostępność.
-- **N 🔄 w toku** (qwen4-max, sieć read-only + testy dostępu well-formed, wyjątek właściciela). Przejąć wyniki z `local-data/network-deep/` po zakończeniu.
+- **N ✅ zakończone** (qwen4-max, sieć read-only + testy dostępu well-formed, wyjątek właściciela). Wyniki: `local-data/network-deep/` (report.md, data-map.md, candidates-pending.md, probes/, rui-pages/, re-pips/, fw-strings/). Zero anomalii urządzenia.
 - Poprzednia sesja: LZ segmentacja zakończona (pełny obraz), pozostałe subagenty zakończone.
 
 ## 6. DECYZJE PENDING (właściciel)
@@ -73,13 +73,16 @@
 3. **E4 Shelly:** instalacja 2026-12-23; review adaptera → integracja z collector.py → Faza 0 (bez przekaźnika). Nowa MC-20 dostawa 2026-12-23 → zważyć bez opakowania.
 4. **A5 cykliczny polling:** nieuruchomione (decyzja właściciela).
 5. **Upgrade FW 4.000:** wstrzymany (ryzyko auth).
+6. **Bezpieczeństwo urządzenia (N):** `g_password_enable=0` (hasło admina nieustawione) + SNMP otwarty + BJNP bez auth = drukarka czytelna dla całego LAN. Rekomendacja: ustawić hasło admina / ACL SNMP po zakończeniu badań (zmiana konfiguracji = wyłączna decyzja właściciela; agent nie zmienia).
+7. **Accounting Manager:** przełączyć magazyn z USB (14 zadań) na sieć (Scheduled Acquisition, 47 rekordów bez auth) — wysoka wartość dla E4; rejestracja Bonjour/IP w GUI.
 
 ## 7. NEXT STEPS (najwyższa wartość)
-1. **N:** mapa sieci read-only + testy dostępu well-formed + IVEC `servicetype="counter"` → czy liczniki konserwacji dostępne bez auth/service mode (przejąć wyniki).
+1. **Walidacja semantyki IVEC counter** (skumulowane zużycie: ml/A4/m²) przez naturalny diff — przed/po wymianie kasety lub użytecznym wydruku; pojedyncze odczyty BJNP, nie polling. Nowy element bilansu bez service mode.
 2. **F:** parsowanie kodu ARM/Thumb → konkretne progi czasowe/objętości + tabela dispatch IVEC (wartości, nie tylko nazwy); korelacja NVRAM↔EEPROM sample.
-3. **Decyzja Service Tool** → EEPROM Save diff (PC/CT/CHOKE) za zgodą → realne liczniki.
-4. **E4 Shelly** (2026-12-23) → baseline realne zużycie.
-5. **Synteza:** kiedy/ile tuszu na czyszczenia, progi, optymalizacja (cel projektu).
+3. **Decyzja Service Tool** (technik/eBay/gratis) → EEPROM Save diff (PC/CT/CHOKE) za zgodą → realne liczniki czyszczeń (jedyne źródło).
+4. **E4 Shelly** (2026-12-23) → baseline realne zużycie; **Accounting Scheduled Acquisition** (sieć, 47 rekordów) → korelacja zadań.
+5. **Bezpieczeństwo (decyzja właściciela):** ustawić hasło admina / ograniczyć SNMP po badaniach (drukarka czytelna dla LAN).
+6. **Synteza:** kiedy/ile tuszu na czyszczenia, progi, optymalizacja (cel projektu).
 
 ## 8. Git
 - Branch `main`, remote `origin` = github.com/szymcios/canon-pro-1000. `local-data/` + `docs/servicemanual/` gitignore.

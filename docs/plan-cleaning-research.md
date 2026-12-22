@@ -371,7 +371,7 @@ Subagenci (hierarchia modeli właściciela: Flash domyślnie / qwen3.8-max trudn
 - **Brak read-only alternatywy dla liczników bez service mode** (sav-service-tool eeprom_save „missing"; print-lab/Pro300_tracker = MC/błędy, nie PC/CT).
 - Rekomendacja: technik LFP/ASO (pewna) > eBay v6310/v5610 ~$6 (VM/hash/1 wersja=1 sesja) > gratis v4718 shpgn (nie v5103). Szczegóły: `service-tool-availability-report.md`, ink §8g.
 
-### 11.4 Tor N — głęboki rekonesans sieciowy (qwen4-max, W TOKU; interim 2026-12-22)
+### 11.4 Tor N — głęboki rekonesans sieciowy (qwen4-max, ✅ ZAKOŃCZONE 2026-12-22)
 Mapa read-only + **testy kontroli dostępu well-formed** (wyjątek właściciela §0). Trop IVEC `servicetype="counter"` przekazany. Wyniki: `local-data/network-deep/` (probes/, fw-strings/; report.md/data-map.md/candidates-pending.md w przygotowaniu). **Brak anomalii urządzenia** (stan idle, odpowiedzi normalne).
 
 **FAKTY zweryfikowane (dowody `probes/`):**
@@ -385,17 +385,21 @@ Mapa read-only + **testy kontroli dostępu well-formed** (wyjątek właściciela
 - **fw-strings (subagent flash, ✅):** 186 endpointów cgi; **IVEC-over-HTTP `/canon/ij/command2/port1`**; servicetype **`counter`/`pli`/`joblog`**; `ink_accumulated_info`/`total_sheets_a4` w GetStatus; liczniki konserwacji tylko NVRAM.
 - **BJNP (częściowo zweryfikowane):** mDNS `_canon-bjnp1._tcp` → TCP 8611; **TCP 8611 otwiera się tylko po UDP discovery (~30 s)** — wyjaśnia RST; ramka 16 B, Get_Device_ID=0x30, discovery type 0x01/code 0x01.
 
-**HIPOTEZY / w toku (N kontynuuje):**
-- Sonda IVEC HTTP `probe_ivec_http.py` (StartJob bidi+GetStatus+EndJob, POST `/canon/ij/command2/port1`): servicetype `print`→**`counter`** (PlatenPumpCnt/CleaningDotcnt/Protect4/5)→`pli`→`joblog`; abort po 2 porażkach.
-- BJNP UDP discovery → TCP 8611 Get_Device_ID + PIPS `joblog_range`/GetRecords bez TestAuthentication (Session_Start=0x10 hipoteza).
-- Opcjonalnie WSD `/wsd/printservice.cgi` (GetJobHistory kandydat).
-- ⚠️ Subagent RE BJNP/PIPS (max) zakończył 2. rundę **fałszywym sukcesem** (deklarował report/skrypty/testy, zapisał tylko evidence/) — N weryfikuje fakty sam, nie deleguje ponownie.
+**WYNIKI KOŃCOWE (report.md / data-map.md / candidates-pending.md gotowe; dowody probes/, rui-pages/, re-pips/, fw-strings/):**
+- 🔥 **IVEC GetStatus `servicetype="counter"` → OK bez auth = SKUMULOWANE ZUŻYCIE** (NIE liczniki czyszczenia): `ink_accumulated_info` 12 kanałów (PM 68, R 69, C 70, PGY 68, MBK 75, PBK 70, B 70, CO 72, GY 70, Y 71, M 68, PC 67), `total_sheets_a4`=70, `medium_accumulated_info` area_square 21814/14329/8388. Semantyka jednostek = HIPOTEZA (ml od instalacji/resetu / ekwiwalent A4 / m²×10000), spójna z poziomami 10–20% i 47 zadaniami; walidacja przez naturalny diff.
+- 🔥 **Liczniki czyszczenia (PC/CT/CHOKE/PlatenPumpCnt/CleaningDotcnt/Protect4/5/LastClnTime/AutoCleaningInterval) NIEDOSTĘPNE przez ŻADEN kanał sieciowy** (IPP/RUI/SNMP/IVEC counter/pli). Trop `counter` przetestowany → zużycie skumulowane, NIE konserwacja. → wyłącznie EEPROM/service mode (tor M).
+- **BJNP/PIPS bez auth:** TCP 8611 po UDP Session_Start (zimny connect=RST); Get_Device_ID; GetStatus(joblog) range **1:47 bez TestAuthentication**; GetCapability(joblog) schema **26 pól, jednostki autorytatywne z drukarki**: `job_used_ink_*` unit=ml factor=1000, `job_used_area` unit=m2 factor=10000, width/height mm factor=100; max 10000 rekordów; auth_type=type1 (ogłaszany, niewymuszany). Rekordy PIPS: NO-GO teraz (zalew notyfikacji, abort po 2 porażkach); historia i tak z RUI.
+- **Eksport historii:** `joblog.open` 47/47 wierszy (1 żądanie, 77 KB).
+- **Kandydaci:** WSD GetJobHistory/GetPrinterElements (endpointy żyją, SOAP nietestowany); IVEC-over-HTTP CHMP `/canon/ij/command2/port1` (CommandType nieustalony → RE cnmpu2); Accounting Scheduled Acquisition (wysoka wartość E4); admin RUI (hasło nieustawione, nietestowano); USB; service mode EEPROM.
+- **Go/no-go:** SNMP read GO (cache, nie live); BJNP counter GO warunkowe (diff semantyki); RUI session+joblog.open GO; PIPS records NO-GO teraz; WSD/CHMP KANDYDAT; IPPS NO-GO (TLS −9806); liczniki czyszczeń tylko service mode; A5 NIEURUCHOMIONE.
+- **Wpływ sond:** ~600 zapytań read-only/~1 h, odstępy ≥0,5 s, stan idle, kolejka 0, brak nowych błędów; brak obserwacji fizycznej panelu (ograniczenie; przed A5 powtórzyć z obserwacją+Shelly). Subagent re-pips 2× fałszywy sukces → raport/skrypty odtworzone z evidence przez N (bez ponowień).
 
 **⚠️ Nota bezpieczeństwa (dla właściciela):** `g_password_enable=0` = hasło admina Remote UI nieustawione; SNMP otwarty + cache IVEC bez auth = dane wewnętrzne dostępne w sieci lokalnej bez uwierzytelnienia. Rekomendacja: rozważyć ustawienie hasła admina / ograniczenie SNMP (zmiana konfiguracji = wyłączna decyzja właściciela, nie akcja agenta).
 
 ### 11.5 Następne kroki (priorytet)
-1. N: mapa sieci + IVEC counter → czy liczniki konserwacji dostępne bez auth/service mode.
+1. ✅ N zakończone: mapa sieci gotowa; liczniki czyszczenia tylko EEPROM/service mode; **nowe skumulowane zużycie (IVEC counter) do walidacji semantyki przez naturalny diff** (przed/po wymianie kasety lub użytecznym wydruku).
 2. F: parsowanie kodu ARM/Thumb → konkretne progi czasowe/objętości + dispatch IVEC (wartości, nie tylko nazwy).
-3. Decyzja właściciela Service Tool (technik/eBay/gratis) → EEPROM Save diff PC/CT/CHOKE (realne liczniki).
-4. E4 Shelly (instalacja 2026-12-23) → baseline zużycie.
-5. Synteza: kiedy/ile tuszu na czyszczenia, progi, optymalizacja.
+3. Decyzja właściciela Service Tool (technik/eBay/gratis) → EEPROM Save diff PC/CT/CHOKE (realne liczniki czyszczeń).
+4. E4 Shelly (instalacja 2026-12-23) → baseline zużycie; Accounting Scheduled Acquisition (korelacja zadań).
+5. Bezpieczeństwo (decyzja właściciela): ustawić hasło admina / ograniczyć SNMP po badaniach.
+6. Synteza: kiedy/ile tuszu na czyszczenia, progi, optymalizacja (cel projektu).
