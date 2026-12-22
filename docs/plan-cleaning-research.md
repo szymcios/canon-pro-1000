@@ -235,6 +235,16 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **Unikać (scam/bait/malware):** printerguider, printersmaster, wicreset, samehfix, resetmayin, ecrater, onlymanuals.com, repairmanuals.co, manualshelp.com, viczone.hk.
 - **iPF deep (pozycyjnie zweryfikowane):** masy CLN1=1 g, CLN3=50 g, CLN4=20 g, CLN5=10 g, CLN6=5 g, CLN10=60 g, CLN11=10 g, CLN16=0 g, wiping+idle=0,013 g; CLN8/9/12/13/14 nie istnieją w tabeli (CLN8 flashing tylko PRINT INF). Timingi i liczniki szczegółowo w `ink-consumption-cleaning.md` §1–2 i deep-extraction.md. Niedokończone: pełna tabela kodów błędów (PDF 296–302/314–320) + weryfikacja „20 g +" (vision) — subagent D.
 
+### 10.4c Service-mode PRO-1000 ZWERYFIKOWANY z manuala (subagent service-mode-protocol; `local-data/servicemanual-analysis/`)
+- **PDF manuala QY8-13EZ-000 lokalnie** (`docs/servicemanual/`, gitignore, 471 s., tekst ~95%). Protokół udokumentowany z faktów manuala, nie rodzinnych hipotez.
+- **Combo wejścia (s.405, inne niż iPF):** power-off (kabel wpięty) → trzymaj [Stop] + naciśnij/trzymaj [ON] → przy Power LED puść [Stop] → trzymając [ON] naciśnij [Stop] 5× (Alarm/Power migają naprzemiennie) → puść [ON]. **Wymaga PC + Service Tool v.4.718** (s.414). Exit: soft-off [ON]. LCD milczy; błędy = mignięcia Alarm (8× MC, 16× tank). s.397 = wymiana heada (odesłanie do 405).
+- **Liczniki NIE przez panel COUNTER — tylko EEPROM print/Save/Dump Save** (s.419): `PC`, `CT` (per 12 tuszów) = kandydaci liczników czyszczeń (semantyka ❓, diff dwóch odczytów), `CHOKE1–3` (daty), `IL`/`INK_OFF`, `TPAGE`, `P_ON`, historia headów `OHST/OHSN×4`, `EROM CLR`.
+- 🔥 **Spec masy czyszczenia PRO-1000: s.449 = 0.70 ± 0.21 g/Cleaning.** Parametry ink-purge: s.403–413, 426–427; s.458 = czyszczenie fizyczne.
+- ⚠️ **Blacklista (nie wykonywać w read-only):** Ink Filling (drenuje napełniony układ — najgroźniejsze), Clear Platen Pump („DO NOT" bez wymiany), Set Time (psuje daty logów), User Cleaning OFF (flaga soft-off), INITIALIZE-equivalenty (Set/Reset/Clear). W service mode limit czasu sesji, brak agitacji/pump purging. Biała lista: EEPROM Save/Dump Save, Head/ColorCalib/Media Save.
+- **Ryzyka:** Service Tool nieoficjalny → izolowane środowisko, bez „resetterów"; upgrade 4.000 zmienia auth (❓); dokumentacja timestamp+UTC/FW/wersja toola/surowe pliki/niepewność per pole.
+- 10 luk do transkrypcji wizyjnej (matryce Y/N s.410/414–415, glossary EEPROM, tabela mas s.449–450); s.455–457/462 obrazkowe → vision. Ekstrakcja parametrów w toku (subagent).
+- error-map: 119 kodów PRO-1000 (63 Service Call + 56 Operator Call), 65 konserwacyjnych, cross-ref A–I (`local-data/servicemanual-analysis/error-map.md`).
+
 ### 10.5 Ilościowe zużycie konserwacji (społecznościowe, NIE dane serwisowe Canon; #3)
 | Zdarzenie | Zużycie | Wiarygodność |
 |---|---|---|
@@ -280,6 +290,13 @@ Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-10
 - **S (sieć read-only): do decyzji** — nowy kandydat: IVEC `GetStatus`/`GetCapability` (zgoda, bez wyzwalania czyszczeń).
 - **M (service mode): doprecyzowane** — combo PRO-1000 tylko w płatnym manualu; service tool ryzyko blokady; B204 mechanicznie; iPF guide publiczny.
 - **B (pomiary): po instalacji Shelly 2026-12-23.**
+
+### 10.10 Framework klasyfikacji E4/E5 (subagent G; `local-data/e4-classification/framework.md` + `signatures.json`)
+- 13 sygnatur (idle/startup×5/prep/print/finished/cleaning regular/deep/choke/agitation/consumable/power_loss/error/unknown), 9 progów T1–T9 (z timingów iPF), pipeline 10-krokowy; nowa warstwa `classified.jsonl` (collector.py bez zmian, append-only, rule_version).
+- Dowodność: POTW/HIP/SPOŁ/INF/SPOR; **energia nigdy nie wystarcza do confirmed**. `confirmed_cleaning = E∧(M∨W)∨O∨(E∧N)`; ΔMC≥1 j./24h (≥10→choke); rezyduum Accounting ±15% (Canon nie księguje odprowadzeń); min n≥3/n≥5 per klasa.
+- Kalibracja g↔ml↔% przy naturalnych ważeniach (MC Δmasa = dolne ograniczenie przez odparowanie; marker 10%≠masa). Shelly ∫P vs aenergy. Halt: błędy głowicy↑/degradacja dysz/MC>2× predykcji. Zero wymuszania.
+- E4: Faza 0 (24–48 h stabilność 1–5 s, baseline idle floor/p95/σ), Faza 1 (14–30 dni pasywnie); metryki ml/ft² (ref społ. 1,85), zł (2,9375 zł/ml), Wh/d; H-PWR 3 stany tylko naturalne; FW 3.010 stały (4.000 wstrzymany).
+- Otwarte: rzeczywiste czasy/poziomy burstów PRO-1000 (brak danych → HIP), „specified dots" ukryty, cena kWh/MC, kadencja A5, dokładność Shelly przy małych mocach.
 
 ## Źródła
 
