@@ -1,25 +1,25 @@
 # E1 — wstępna inwentaryzacja danych: Remote UI i IPP
 
 Data: 2026-12-22  
-Status: **E1.1 częściowo wykonane (ekran publiczny); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.3 zablokowane (SNMP niedostępny)**  
+Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.3 zablokowane (SNMP niedostępny)**  
 Dokument nadrzędny: [plan projektu](../README.md) · [plan wykonawczy E0–E1](plan-e0-e1.md).
 
-Zakres: wyłącznie odczyt z głównej sieci. Nie logowano się do trybu administratora, nie próbowano haseł, nie zmieniano ustawień drukarki, nie wysłano zadania druku ani nie uruchomiono czyszczenia. Surowe odpowiedzi (zawierające adresy i identyfikatory) pozostały lokalnie poza repozytorium; poniżej wyłącznie zanonimizowane metadane i odczyty.
+Zakres: wyłącznie odczyt z głównej sieci. Do przeglądu menu i odczytów użyto standardowej sesji Remote UI w trybie użytkownika zarządzającego, bez podawania lub zapisywania haseł; sesja została wylogowana. Nie zmieniano ustawień drukarki, nie wysłano zadania druku ani nie uruchomiono czyszczenia. Surowe odpowiedzi (zawierające adresy, nazwy dokumentów i identyfikatory) pozostały lokalnie poza repozytorium; poniżej wyłącznie zanonimizowane metadane i odczyty.
 
 ## E1.1 — Remote UI
 
 ### Dostępność
 
 - `http://<adres>/` przekierowuje na `index.html`; publiczny ekran statusu odpowiada `HTTP 200 OK` (serwer `KS_HTTP/1.0`, nagłówek Canona).
-- Brama logowania (`rui/logon_manager.html`) jest dostępna przez HTTPS i przekierowuje do sesji logowania. Nie podejmowano próby uwierzytelnienia ani nie przeglądano ekranów administracyjnych.
+- Brama logowania (`rui/logon_manager.html`) działa przez HTTPS i przekierowuje do standardowej sesji Remote UI. Menu i ekrany po zalogowaniu zidentyfikowano statycznie oraz odczytano wyłącznie getterami `GETINFO=0`; nie wywoływano setterów ani akcji zadaniowych.
 - Wersja zasobów Remote UI w adresach skryptów: `3.010-10ED-016` (spójna z firmware `3.010` z IPP).
 
-### Wykryte ekrany i pola
+### Wykryte ekrany publiczne
 
 | Ekran / element | Dostępność | Pola i przyciski | Stan obecny |
 |---|---|---|---|
 | Printer status (ekran główny, `Screen_1000`) | Publiczny | Stan drukarki, szacunkowe poziomy 12 tuszy, użycie kasety konserwacyjnej MC, siła sygnału, jakość łącza, przyciski: `Ink number`, `Order my ink now`, `Details...`, `Manual (Online)`, `Log on` | Odczytany |
-| Ekran logowania / Menu (`Screen_1020`, logon_manager) | Wymaga sesji HTTPS | `Menu`, `Standard user mode`, `Administrator mode`, ewentualne hasło, `Log on`, `Manual (Online)`, ekran certyfikatu | Widoczna brama; treść po zalogowaniu nieinwentaryzowana |
+| Ekran logowania / Menu (`Screen_1020`, logon_manager) | Sesja HTTPS | `Menu`, `Standard user mode`, `Administrator mode`, ewentualne hasło, `Log on`, `Manual (Online)`, ekran certyfikatu | Odczytany i użyty do przeglądu menu |
 | Szczegóły błędu (`Screen_4011`) | Tylko przy błędzie | `Details`, `Support Code`, `Troubleshooting`, `Support` | Nieaktywny (brak błędu) |
 | Ekran certyfikatu (`Screen_1100` / `PAGE_CERT`) | Warunkowy | Informacje o certyfikacie i przycisk pobrania | Nie wywoływany |
 
@@ -54,6 +54,38 @@ Poziomy 12 tuszy z Remote UI (mapowanie kanałów wg skryptu modelu; poziomy sza
 | PC | 20% | nie |
 
 Uwaga: ekran statusu prezentuje poziomy zgrubnie (klasy 10%); nie są to wartości ml ani dokładne pomiary. Alert „low ink” dla 11 kanałów oraz ostrzeżenie MC są zgodne z `printer-state-reasons` z IPP.
+
+### Menu po zalogowaniu — struktura ekranów
+
+| Menu główne | Ekrany potomne i pola |
+|---|---|
+| Printer status | Publiczny ekran statusu (powyżej) oraz ekran szczegółów błędu |
+| Utilities | Print nozzle check pattern; Cleaning; Deep cleaning; System cleaning; Auto head alignment — zidentyfikowane jako akcje, żadna nie została uruchomiona |
+| Device settings | Quiet setting; Energy saving settings; Print settings (`Prevent paper abrasion`, `Magnification level for borderless`, `Cassette 1`/`Cassette 2` offset); Custom settings (`Detect paper setting mismatch`, `URL for [Order my ink now]`); Print advanced paper settings |
+| AirPrint settings | Bonjour service name, Printer location, Location information, latitude/longitude/altitude, Enable AirPrint |
+| Web service connection setup | Google Cloud Print setup; IJ Cloud Printing Center setup |
+| Job management | Display job history (lista i szczegóły zadania); Print job history (akcja; nie uruchamiana) |
+| Security | Administrator password setting; Standard user mode settings; Operation restrictions; SSL/TLS settings; IEEE802.1X settings |
+| System info and LAN settings | Confirm system information; LAN settings → Change LAN, Direct connection settings, Confirm LAN settings (`Display LAN details`, `Print LAN details`), Other settings (printer name, IPv4, DNS, proxy/user authentication, IPv6, IPsec, WSD, Bonjour, SNMPv1/v3, print protocols, intermittent reception, reset LAN settings); Error history |
+| Firmware update | Sprawdzenie/aktualizacja firmware — zidentyfikowane, nie uruchamiane |
+| Language selection | Lista języków interfejsu |
+
+### Odczyt wybranych ekranów (tylko odczyt)
+
+Wszystkie poniższe wartości pochodzą z getterów `GETINFO=0` wywołanych w ramach standardowej sesji Remote UI; identyfikatory (numery seryjne, adresy MAC, adresy IP, nazwa SSID, nazwy dokumentów i użytkowników) zostały celowo pominięte.
+
+| Ekran / źródło | Pola i zaobserwowane wartości |
+|---|---|
+| Confirm system information (`sysinfo_data.cgi`) | `ROM_VER = 3.010`; pola `PRINTER_NAME`, `SERIAL_NUM`, `MAC_ADD_WIRELESS`, `MAC_ADD_WIRED` obecne (wartości pominięte); `BST_STATE = 0`, `WARNING_ID = NO_ERR` |
+| Confirm LAN settings (`get_lan_setting_info.cgi`) | `CONNECT_TYPE = WIRELESS_IPV4V6`, `COM_MODE = INFRA`, `LAN_SECURITY = WPA2_AES`, `IPSEC = INACTIVE`, `SIGNAL_STRENGTH = 59`, `LINK_QUALITY = 66`, `TRANSMISSION = 58.5` Mbps; pola IPv4/IPv6/MAC/SSID obecne (wartości pominięte) |
+| Job history, strona 1 (`job_log_data.cgi`, `JOB_LOG_NUM=0`) | `JOBLOG_TOAL = 47`, `JOBLOG_GET_NUM = 10`, `JOBLOG_START_NUM = 0`; 10 widocznych zadań ma `STATUS = OK`; zakres dat 23/09/2026–24/11/2026; media `Matte` (A3) i `Pro Luster` (A5); `TOTAL_INK` 0.386–1.605 ml; obecne pola 12 kolorów (`InkPmz`, `InkRed`, `InkCia`, `InkPgy`, `InkMbk`, `InkPbk`, `InkBlu`, `InkCop`, `InkGry`, `InkYel`, `InkMaz`, `InkPci`) oraz `USED_AREA`; pola `DOC` i `USER` obecne, wartości pominięte. Odczytano tylko pierwszą stronę; kolejne strony i pełna analiza należą do E1.4 |
+| Error history (`err_log_data.cgi`) | 5 wpisów: `2114`, `1250`, `1270`, `2114`, `1000` (kody bez interpretacji; odpowiedź nie zawiera znaczników czasu) |
+| Device settings (`ut_data.cgi`, `machininfo_data.cgi`) | `SILENT_MODE = OFF`; `ST_TIME = 21:00`, `END_TIME = 07:00`; `POWER_SAVE_OFF = 0`, `POWER_SAVE_TIME = 0`, `POWER_SAVE_ON = 0`; `PAPER_GAP = 0`; `AUTO_AGITATION = 0`; `DETECT_PAPER_WIDTH = 1`; `DRY_LEVEL = 3`; `LEFT_MARGIN_CA1 = 0` (wartości tylko odczytane, bez interpretacji i zmian) |
+| Bonjour (`lan_bonjour_data.cgi`) | `BON_MODE = ENABLE` |
+| Printer status (`prninfo_data.cgi`) | Zgodny z ekranem publicznym: `INKREST*`, `CARTRIDGE_REST = 8,1`, `INK_EMPTY_FLG = -1`, `BST_STATE = 0`, `PRNDOC = 0`, `BATTERYREST = AC_ON`, `MODE = NORMAL` |
+| Use record (`ut_get_use_record.cgi`) | Zwraca pola liczników produktu/kopii/faksu/skanowania, ale wartości są niespójne (np. `PRODUCT_TOTAL = 0` przy niezerowych polach koloru i papieru; wartości rzędu 10^9) — nie traktować jako wiarygodnych liczników stron; wymaga weryfikacji w E1.4 |
+
+Wnioski z E1.1: Remote UI udostępnia pełną strukturę menu ustawień oraz odczyt historii zadań z rozbiciem na 12 kolorów i `TOTAL_INK`; nie ma natomiast ekranu z licznikiem czyszczeń ani ustawieniem częstotliwości czyszczenia systemowego. Akcje czyszczenia i kalibracji są dostępne wyłącznie jako przyciski wykonawcze — nie były uruchamiane.
 
 ## E1.2 — IPP `Get-Printer-Attributes`
 
@@ -120,6 +152,7 @@ Dostępne są jedynie bieżące poziomy markerów, stan urządzenia, konfiguracj
 
 ## Wnioski i ograniczenia
 
+- E1.1 dostarcza strukturę menu i odczyty tylko-do-odczytu, w tym historię zadań z rozbiciem na kolory/tusze; nie ujawnia licznika czyszczeń ani częstotliwości system cleaning.
 - E1.2 daje stabilny, jednorazowy zestaw pól do kolektora: stan, przyczyny stanu, poziomy markerów, model i firmware.
 - `printer-state-reasons` oraz `marker-levels` są spójne między IPP i publicznym Remote UI — dobra podstawa do prostej walidacji krzyżowej.
 - Brak SNMP (port 161 zamknięty/filtrowany) i brak liczników konserwacji w IPP oznacza, że do wykrywania czyszczeń nie wystarczy polling IPP; trzeba zaprojektować E1.4/E1.5 wokół Remote UI po zalogowaniu, Accounting Managera i lokalnej obserwacji.
