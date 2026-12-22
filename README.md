@@ -153,6 +153,8 @@ Canon dokumentuje Wi-Fi wyłącznie w paśmie 2,4 GHz (802.11b/g/n), WPA2-PSK/AE
 - [Diagnostyka WPA/WPA2](https://ij.manual.canon/ij/webmanual/Tutorial/PRO-1000%20series/RO/TRL/trl-t5024-b.html)
 - [Ograniczenia połączeń](https://ij.manual.canon/ij/webmanual/Tutorial/PRO-1000%20series/EN/TRL/trl-a0002.html)
 
+Dalsza diagnostyka: gdy SSID jest widoczny, sprawdzić przede wszystkim WPA2-only zamiast trybu mieszanego WPA2/WPA3 oraz PMF opcjonalne (Capable), a nie wymagane (Required). Preferować dodatkowy niezablokowany SSID z silnym hasłem i AES, bez zmiany głównej sieci. Tryb gościnny ograniczony do internetu nie nadaje się do lokalnego kolektora. Jeżeli problem utrzymuje się, sprawdzić zgodność 802.11b/g/n oraz logi uwierzytelnienia i DHCP routera. Parametry konkretnej sieci pozostają prywatne.
+
 Stan: przyczyna problemu z połączeniem nieustalona; brak pomiarów, żadnej zmiany konfiguracji urządzenia przez agenta.
 
 **Stan faktyczny:** wykonano wstępne badanie publicznych źródeł. Nie nawiązano aktywnego połączenia z drukarką, nie odczytano jej firmware ani nie wykonano eksperymentów fizycznych. Podane wartości i progi służą do formułowania hipotez.
