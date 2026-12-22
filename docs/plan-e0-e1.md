@@ -1,0 +1,82 @@
+# E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
+
+Data: 2026-12-22  
+Status: **E0 rozpoczęty; E1 oczekuje na potwierdzenie dostępności**  
+Dokument nadrzędny: [plan projektu](../README.md).
+
+## Cel i aktualny stan
+
+Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Nie potwierdzono jeszcze dostępu z głównej sieci, NAS, odczytów, wersji firmware ani historii zadań. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta.
+
+Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-1000 lokalnie, zanim wybierzemy technologię kolektora i sposób wykrywania czyszczeń. To nie jest jeszcze etap optymalizacji konserwacji ani automatycznego drukowania.
+
+## Zadania i kolejność
+
+| ID | Zadanie | Odpowiedzialność | Status | Kryterium ukończenia |
+|---|---|---|---|---|
+| E0.1 | Potwierdzić stan WLAN i IPv4 na LCD | Właściciel | Do wykonania | Połączenie aktywne i adres IPv4 przydzielony |
+| E0.2 | Wejść na Remote UI z Maca lub iPhone'a w głównej sieci | Właściciel | Do wykonania | Panel odpowiada; zanotowany wynik bez zmian ustawień |
+| E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Zależne od E0.2 | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
+| E0.4 | Inwentaryzacja egzemplarza i stanu początkowego | Właściciel + agent | Zależne od E0.2 | Model, firmware, stan zasilania, dostępne ustawienia konserwacji odczytane lub oznaczone jako niedostępne |
+| E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Zależne od E0 | Lista ekranów, pól i rzeczywistych odczytów |
+| E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Zależne od E0 | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
+| E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zależne od E0 | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
+| E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Zależne od E0 | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
+| E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Zależne od E1.1–E1.3 | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
+| E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Zależne od E1.1–E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
+
+Zadania E1.1–E1.4 początkowo realizować sekwencyjnie na fizycznym urządzeniu; równoległa analiza dokumentacji i kodu jest dopuszczalna bez wysyłania zapytań. Nie uruchamiać jednocześnie kilku kolektorów testowych.
+
+## Instrukcja dla właściciela — pierwszy krok
+
+1. Na LCD otworzyć **Różne ustawienia → Ustawienia urządzenia → Ustawienia sieci LAN → Potwierdź ustawienia sieci LAN → Lista ustawień WLAN**.
+2. Sprawdzić stan połączenia i odczytać IPv4, bez wydrukowania ustawień sieciowych.
+3. Na Macu lub iPhonie połączonym z główną siecią otworzyć adres drukarki w przeglądarce (np. `http://ADRES_DRUKARKI`, gdzie należy podstawić lokalny IPv4).
+4. Potwierdzić, czy wyświetla się Remote UI. Zrzut ekranu można przekazać prywatnie, po zasłonięciu adresów, nazw sieci, numerów seryjnych, nazw dokumentów i innych identyfikatorów. Nie przekazywać hasła.
+5. Na tym etapie niczego nie zmieniać i nie otwierać funkcji wykonujących konserwację. Jeżeli wystąpi logowanie lub ostrzeżenie certyfikatu, zanotować sytuację; nie wyłączać zabezpieczeń w celu uzyskania dostępu.
+
+Brak odpowiedzi: sprawdzić, czy urządzenia są w tej samej podsieci lub czy istnieje dozwolona trasa między nimi, czy nie działa izolacja klientów, oraz czy adres został przydzielony. Nie wystawiać panelu do internetu. Brak odpowiedzi nie jest dowodem awarii drukarki.
+
+## Zakres inwentaryzacji danych E1
+
+| Dane | Potencjalne źródło (do weryfikacji) | Co ustalić |
+|---|---|---|
+| Model, wersja firmware | LCD / Remote UI | Rzeczywista wersja, dostępność |
+| Stan urządzenia i błędy | Remote UI / IPP / SNMP | Wartości, rozróżnienie stanów, opóźnienie |
+| 12 tuszy (MBK, PBK, C, M, Y, PC, PM, GY, PGY, R, B, CO) | Remote UI / IPP / SNMP | Osobne kanały, jednostki, poziomy i rozdzielczość |
+| Kaseta MC-20 | Remote UI / IPP / SNMP | Pozostała pojemność lub zapełnienie, jednostki, reakcja na normalne użytkowanie |
+| Historia zadań | Remote UI / Accounting Manager | Czasy, fizyczne zakończenie, typ i format pracy, dostępność estymat tuszu |
+| Informacje o czyszczeniu | Remote UI / IPP / SNMP | Czy istnieje jawny status/licznik; brak danych nie oznacza braku czyszczenia |
+| Stan automatycznej konserwacji | LCD / Remote UI | Odczyt aktualnych ustawień, bez zmiany |
+| Interfejsy i zachowanie w czuwaniu | Lokalne pojedyncze odczyty | Dostępność, wpływ na stan i ewentualne wybudzenie |
+
+Dla każdego pola zapisać źródło, metodę odczytu, datę/czas, przykładową zanonimizowaną wartość lub brak, jednostkę, rozdzielczość, wiarygodność, ograniczenia i możliwy wpływ odpytywania. Nie traktować deklarowanej dostępności interfejsu jako dowodu dostępności konkretnego pola.
+
+## Zasady testowania i bezpieczeństwo
+
+- Tylko autoryzowany, lokalny dostęp do jednego urządzenia; hasła i rzeczywiste adresy pozostają poza GitHubem. Agent działający w chmurze nie ma założonego dostępu do sieci domowej.
+- E0–E1 są odczytowe: bez wydruków testowych, poleceń drukujących, SNMP SET, zmian ustawień, aktualizacji firmware, wymuszonego czyszczenia, odcinania prądu i omijania zabezpieczeń.
+- Nie wykonywać masowego skanowania sieci, agresywnych SNMP walk ani seryjnych prób haseł. Najpierw oficjalne interfejsy, później ewentualne alternatywy w osobnym zadaniu.
+- Pojedyncze zapytania z limitem czasu; błędy i odmowy odnotować, nie ponawiać w pętli. Wszelkie cykliczne odpytywanie dopiero po ocenie wpływu na czuwanie i osobnej decyzji o uruchomieniu kolektora.
+- Gdy pojawi się niespodziewana aktywność, komunikat błędu lub konserwacja, przerwać testy, odnotować i nie wymuszać ponownego zdarzenia. Nie zmieniać aktualnego sposobu używania drukarki dla potrzeb E0–E1.
+- Nie przechowywać w repozytorium prywatnych danych ani surowych zrzutów sieciowych.
+
+## Przejście do E3 i E4
+
+Po zakończeniu E1 wybrać najmniejszy zestaw źródeł. Preferowane rozwiązanie: deterministyczny, lekki kolektor pracujący lokalnie na NAS; Home Assistant jako źródło środowiskowe, pomiar energii bez sterowania i wizualizacja. Mac może obsługiwać narzędzia Canon, jeśli są potrzebne. Agenci AI służą do badań i implementacji, a nie ciągłego monitorowania.
+
+- E3: prototyp na danych symulowanych, testy odporności i bezpieczeństwa, dopiero potem ostrożnie zaplanowane odczyty.
+- E4: baseline naturalnego użytkowania przez 14–30 dni zgodnie z README. Wykrywanie zdarzeń czyszczenia na podstawie potwierdzonych danych lub oznaczonych hipotez, nie samego szacowanego poziomu tuszu.
+- Nie wdrażać automatyzacji wydruków i konserwacji w tych etapach.
+
+## Źródła
+
+- [Canon – informacje sieciowe](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/NTR/ntr_trouble1000.html)
+- [Canon – ustawienia LAN](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/PL/UG/ug_changing_settings0300.html)
+- [Canon – dostęp do Remote UI](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/AFG/afg_remoteui_0101.html)
+- [Canon – funkcje Remote UI](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/AFG/afg_remoteui_0102.html)
+- [Home Assistant – integracja IPP](https://www.home-assistant.io/integrations/ipp/)
+- [CUPS – ipptool](https://www.cups.org/doc/man-ipptool.html)
+- [Canon Accounting Manager – funkcje](https://ij.manual.canon/ij/webmanual/AccountingManager/W/1.0/EN/ACM/tp183002.html)
+
+Aktualizować statusy w tym dokumencie wyłącznie na podstawie potwierdzonych wyników. Główny README zachowuje plan przekrojowy; niniejszy dokument stanowi bieżącą listę wykonawczą E0–E1.
