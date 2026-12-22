@@ -2,6 +2,11 @@
 
 > Dokument przekazania dla NOWEJ SESJI. Stan na koniec sesji 2026-12-22. Wszystko śledzone wypchnięte na `origin/main` (github.com/szymcios/canon-pro-1000). Artefakty poufne/robocze w `local-data/` i `docs/servicemanual/` (gitignore — NIE w Gicie).
 
+> **WZNOWIENIE (2026-12-22, wieczór):** sesja wznowiona; uruchomiono 2 subagentów równolegle (hierarchia modeli właściciela: Flash domyślnie / qwen3.8-max trudne / qwen4-max bardzo trudne):
+> - **Tor F** (`ses_d61216a85ffeGlj1Kg2uQpl4n9`, qwen4-max): segmentacja zlib → pełny firmware_image.bin → tabele/stringi konserwacji. Trop: `78 da` = poprawny nagłówek zlib (FLEVEL=3), 544 „fałszywe" trafienia poprzednika mogą być prawdziwymi segmentami. Wyniki: `local-data/firmware/lz/` (decode_segments3.py, maintenance-strings.md, report.md).
+> - **Tor M** (`ses_d61216a84ffelBx3dAUtWJ8AG3`, qwen3.8-max): transkrypcje s.418 (glossary EEPROM PC/CT), s.426 (Initial Ink Filling), s.440 (Wetting Liquid Counter), s.442 (Platen Pump Counter), s.414–415 hi-res. Wyniki: `docs/servicemanual/09–13*.md` + `local-data/servicemanual-analysis/cleaning-parameters.md`.
+> - Korekta listy pending: **s.405–413 (Auto/Pro tab) JUŻ transkrybowane** w plikach 07/08. Poprzedni subagent LZ zakończył częściowo (firmware_image.bin 4,4 MB; brak decode_segments3.py/maintenance-strings.md).
+
 ## 0. Cel i granice (trwałe)
 - **Cel:** zmniejszyć zużycie tuszu LUCIA PRO przy konserwacji, zachowując drożność głowicy PF-10 i jakość; zrozumieć procesy czyszczenia i to, czego producent nie ujawnia.
 - **Granice:** dostęp sieciowy do drukarki WYŁĄCZNIE odczytowy; bez flashowania/modyfikacji firmware, bez inicjowania czyszczeń/wydruków, bez SNMP SET/zmian ustawień bez zgody, bez exploitów/obchodzenia zabezpieczeń. Binaria firmware/IP/MAC/serial/nazwy dokumentów/manual Canon — poza repo.
@@ -52,7 +57,7 @@
 
 ## 6. DECYZJE PENDING (właściciel)
 1. **Service Tool:** technik (preferowane, sam EEPROM Save/Dump) vs v5610 eBay (VM/hash) — do odczytu liczników czyszczenia.
-2. **Transkrypcja kluczowych stron manuala:** **s.409 Pro tab / s.406 Auto tab / s.414 Supported functions / s.418 EEPROM Information (glossary PC/CT!) / s.426 Initial Ink Filling / s.440 Wetting Liquid Counter / s.442 Platen Pump Counter** — domykają parametry auto-konserwacji.
+2. **Transkrypcja kluczowych stron manuala:** s.405–413 (w tym Auto/Pro tab) ✅ w plikach 07/08; **pozostałe: s.414–415 Supported functions (hi-res) / s.418 EEPROM Information (glossary PC/CT!) / s.426 Initial Ink Filling / s.440 Wetting Liquid Counter / s.442 Platen Pump Counter** — w realizacji przez subagenta M (patrz WZNOWIENIE).
 3. **E4 Shelly:** instalacja 2026-12-23; review adaptera (allowlista/kształt zdarzeń) → integracja z collector.py → Faza 0 (bez sterowania przekaźnikiem).
 4. **A5 cykliczny polling:** nieuruchomione (decyzja właściciela).
 5. **Upgrade FW 4.000:** wstrzymany (ryzyko auth).
