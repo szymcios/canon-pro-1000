@@ -173,6 +173,14 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **Service Tool wersje (Canon tabela):** v4718 Pro tab; **v4720 usunął Dump Save**; **v4906 dodał funkcje PRO-1000/500** (najlepszy darmowy, natywny 619 KB, hash `ff3314ed`); wsparcie modelowe, nie FW. „v6310"=v5302+DRM (malware repaki — unikać). Publiczny RE: `canon-megatank-reset` (skrypty Ghidra). **DIY EEPROM read niedostępne publicznie**; strategia = nagranie magistrali USB podczas jednej sesji read-only → trwały odczyt.
 - **Publiczny dump EEPROM PRO-1000 nie istnieje** — liczniki czyszczenia tylko z żywego urządzenia (service mode).
 
+### 8j. Korekta semantyki EEPROM + Service Tool zweryfikowany + printtally (S2/D1)
+- 🔥 **Legenda EEPROM PIXMA (Google Doc via schematic-expert): PC = licznik purgingów (podliczniki M/R/T/D/C), CT = wymiany zbiorników, CH = heady.** → **KOREKTA hipotezy PRO-1000: CT to raczej wymiany tanków, NIE liczniki czyszczeń; licznik czyszczeń kandydat PC (T=timer?).** Dla PRO-1000 HIPOTEZA — walidacja diffem EEPROM. (Wcześniej zakładano CT=per-ink cleaning counters.)
+- **Service Tool natywny v4718 zweryfikowany** (MD5 `f7f02a18`, Jotti 0/13 clean, Canon Inc., 615 936 B; wyekstrahowany z wrappera shpgn SHA-256 `cd487e10`). Ma funkcje PRO-1000 (CEEPROMDumpSave/HeadDumpSave/InfoDlg). v4906 = chińska nakładka SIPToolsLite (+CPSHeadInfoSave). **Transport USB = usbscan.sys** (`\\.\Usbscan%d`); VID/PID w `.rdata`. „KelvenBox" = repaki PIXMA AdjProgKelven.
+- **printtally (discorev):** odwrócony IVEC przez HTTPS dla imagePROGRAF (PRO-1100) — czytanie historii/zużycia LAN; materiał do sond przed zakupem toola.
+- **PK 17594 (PRO-10S):** eksport EEPROM Save (wzór pól PRO); reguła blokady: zbyt stary tool na nowszym modelu = trwała blokada; combo [Stop] puść przed [ON].
+- **MC-20 chip dumps (Copytechnet 160810):** I2C 2 KB, 3 stany, offsety 0x18/0x23 (jedyne publiczne „dane pamięci" PRO-1000).
+- **Ramki USB service-mode PRO-1000 + pełny dump EEPROM: niepublikowane** (negatyw rzetelny, 4 metody).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
