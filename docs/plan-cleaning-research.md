@@ -371,8 +371,27 @@ Subagenci (hierarchia modeli właściciela: Flash domyślnie / qwen3.8-max trudn
 - **Brak read-only alternatywy dla liczników bez service mode** (sav-service-tool eeprom_save „missing"; print-lab/Pro300_tracker = MC/błędy, nie PC/CT).
 - Rekomendacja: technik LFP/ASO (pewna) > eBay v6310/v5610 ~$6 (VM/hash/1 wersja=1 sesja) > gratis v4718 shpgn (nie v5103). Szczegóły: `service-tool-availability-report.md`, ink §8g.
 
-### 11.4 Tor N — głęboki rekonesans sieciowy (qwen4-max, W TOKU)
-- Mapa wszystkich read-only dróg do danych wewnętrznych + **testy kontroli dostępu well-formed** (wyjątek właściciela §0). Trop IVEC `servicetype="counter"` przekazany. Wynik: `local-data/network-deep/` (report.md, data-map.md, candidates-pending.md, probes/). Granice: bez exploitów/fuzzingu/brute-force/auth bez poświadczeń; abort przy anomalii.
+### 11.4 Tor N — głęboki rekonesans sieciowy (qwen4-max, W TOKU; interim 2026-12-22)
+Mapa read-only + **testy kontroli dostępu well-formed** (wyjątek właściciela §0). Trop IVEC `servicetype="counter"` przekazany. Wyniki: `local-data/network-deep/` (probes/, fw-strings/; report.md/data-map.md/candidates-pending.md w przygotowaniu). **Brak anomalii urządzenia** (stan idle, odpowiedzi normalne).
+
+**FAKTY zweryfikowane (dowody `probes/`):**
+- 🔥 **SNMP UDP 161 OTWARTY i odpowiada** (community `public`, GET/GETNEXT) — **KOREKTA E1.3** (uznał SNMP zamknięty/filtrowany). sysUpTime ≈168 dni, hrPrinterStatus=idle; `prtMarkerLifeCount/PowerOnCount=0` (atrapy); supplies: 12 tuszy level=−2 (unknown), brak MC.
+- 🔥 **OID `1.3.6.1.4.1.1602.1.5.1.6.*` = cache pełnych odpowiedzi IVEC XML BEZ auth:** GetStatusResponse `print` (12 tuszy z modelami PFI-1000, MC-20=80, kody błędów **1500 InkLow / 3250 MaintenanceCartridgeAlmostFull**, severity, `vcn:msi/hri/pdr`), GetStatusResponse `maintenance` (OK, jobinfo puste), GetCapabilityResponse `media` (product_id 10ED, 35 mediów + checksumy).
+- **Remote UI:** bez sesji 14 getterów → `RW_SES_NG` (chronione); standardowa sesja SBID **BEZ hasła** → wszystkie gettery zwracają dane. **`g_password_enable=0` w publicznym `model.js`** (hasło admina nieustawione — fakt raportowany przez drukarkę, nie próba logowania).
+- **Eksport pełnej historii jednym żądaniem:** `joblog_all.open` → auto-form → POST `joblog.open` z SBID → 200, 77 KB HTML.
+- **Nowe gettery:** `ut_use_record_access_count.cgi` (flagi stanu), `get_job_status.cgi` (getJobState=2, getFirmUpState=1), `get_printer_status.cgi` (MFPUseState=0), `dummyGET.cgi` (RW_OK, debug istnieje); `ut_ink_long_life_info.cgi` → RW_NG (nieobsługiwany). Publiczne `/index.html` + `JS_MDL/model.js`: stan/sygnał/MC/AC bez auth.
+- **`ut_get_use_record` potwierdzony bezużyteczny** (powtarzalne śmieci, PRODUCT_TOTAL=0).
+- **IPP:** 106 atrybutów, **brak vendorowych liczników/czyszczeń**; Get-Jobs completed/not-completed → puste; device-id `CMD:NCCe,IVEC,URF; SOJ:BJNP2,BJNPe,CHMP; CID:CA_IVEC1TYPE5_IJP; STA:10`. **IPPS TLS fail (-9806) → abort po 2 próbach** (TCP 631 działa).
+- **fw-strings (subagent flash, ✅):** 186 endpointów cgi; **IVEC-over-HTTP `/canon/ij/command2/port1`**; servicetype **`counter`/`pli`/`joblog`**; `ink_accumulated_info`/`total_sheets_a4` w GetStatus; liczniki konserwacji tylko NVRAM.
+- **BJNP (częściowo zweryfikowane):** mDNS `_canon-bjnp1._tcp` → TCP 8611; **TCP 8611 otwiera się tylko po UDP discovery (~30 s)** — wyjaśnia RST; ramka 16 B, Get_Device_ID=0x30, discovery type 0x01/code 0x01.
+
+**HIPOTEZY / w toku (N kontynuuje):**
+- Sonda IVEC HTTP `probe_ivec_http.py` (StartJob bidi+GetStatus+EndJob, POST `/canon/ij/command2/port1`): servicetype `print`→**`counter`** (PlatenPumpCnt/CleaningDotcnt/Protect4/5)→`pli`→`joblog`; abort po 2 porażkach.
+- BJNP UDP discovery → TCP 8611 Get_Device_ID + PIPS `joblog_range`/GetRecords bez TestAuthentication (Session_Start=0x10 hipoteza).
+- Opcjonalnie WSD `/wsd/printservice.cgi` (GetJobHistory kandydat).
+- ⚠️ Subagent RE BJNP/PIPS (max) zakończył 2. rundę **fałszywym sukcesem** (deklarował report/skrypty/testy, zapisał tylko evidence/) — N weryfikuje fakty sam, nie deleguje ponownie.
+
+**⚠️ Nota bezpieczeństwa (dla właściciela):** `g_password_enable=0` = hasło admina Remote UI nieustawione; SNMP otwarty + cache IVEC bez auth = dane wewnętrzne dostępne w sieci lokalnej bez uwierzytelnienia. Rekomendacja: rozważyć ustawienie hasła admina / ograniczenie SNMP (zmiana konfiguracji = wyłączna decyzja właściciela, nie akcja agenta).
 
 ### 11.5 Następne kroki (priorytet)
 1. N: mapa sieci + IVEC counter → czy liczniki konserwacji dostępne bez auth/service mode.

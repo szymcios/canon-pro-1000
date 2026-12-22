@@ -21,13 +21,14 @@
 |---|---|
 | **F — firmware offline** | ✅ **PEŁNY OBRAZ 98 MB** (sha256 MATCH); segmentacja rozwiązana; słownik NVRAM + **IVEC servicetype="counter"/"pli"** + liczniki PlatenPumpCnt/VWetLiquid/CleaningDotcntLow/Protect4/5; next: parsowanie kodu ARM/Thumb → wartości progów/objętości + dispatch IVEC |
 | **D — sterownik lokalny** | ✅ WYKONANE: IVEC (regular/deep/choke, grupy→kolory, SystemCleaning=choke); kody błędów/mediów; GetStatus bez liczników czyszczenia |
-| **S — sieć read-only** | E1 zinwentaryzowane; **N w toku** (mapa + testy dostępu well-formed); IVEC GetStatus/`counter` kandydat; BJNP/PIPS = transport Accounting; brak liczników w IPP/RemoteUI/utility |
+| **S — sieć read-only** | **N w toku (interim):** 🔥 SNMP UDP 161 OTWARTY (korekta E1) + **OID 1602.1.5.1.6.* = cache IVEC XML bez auth**; Remote UI sesja SBID bez hasła (`g_password_enable=0`); eksport joblog.open; IVEC-over-HTTP `/canon/ij/command2/port1` servicetype counter/pli/joblog; brak liczników czyszczenia w IPP/GetStatus(maintenance) — kandydat counter w toku |
 | **M — service mode/manual** | ✅ transkrypcje 00–15 + appendix 09; **glossary PC/CT definitywnie BRAK**; combo s.405; EEPROM counters (PC/CT/CHOKE) semantyka ❓→diff; Service Tool dostępność rozstrzygnięta (ST) |
 | **B — pomiary E4/E5** | framework + adapter Shelly/IPP (56 testów OK); Shelly instalacja **2026-12-23**; E4 nieuruchomione; MC-20 nowa dostawa 2026-12-23 (zważyć) |
 | **R — research** | ✅ WYKONANE: GitHub RE, fora, manual sourcing, Service Tool, firmware versions |
 
 ## 2. Kluczowe ustalenia (VERIFIED)
 - **Protokół IVEC PRO-1000:** `Cleaning type=regular/deep/choke`, `inkgroup group1=PM/R/C/PGY, group2=PBK/MBK/CO/GY, group3=B/Y/M/PC`; SystemCleaning=choke; filtr Command2CanonIJ2; model 462. **NOWE: `servicetype="counter"` @0x805e31, `"pli"` @0x8068c9** (kandydat odczytu liczników).
+- **Dostęp sieciowy bez auth (N interim, dowody probes/):** SNMP UDP 161 otwarty (community public; korekta E1.3); **OID 1.3.6.1.4.1.1602.1.5.1.6.* = cache pełnych IVEC XML** (GetStatus print: 12 tuszy PFI-1000, MC-20=80, błędy 1500/3250; maintenance; GetCapability media 35). Remote UI: sesja SBID **bez hasła** (`g_password_enable=0` w publicznym model.js); bez sesji gettery → RW_SES_NG. Eksport historii: `joblog_all.open`→POST `joblog.open`→200 (77 KB). Nowe gettery: ut_use_record_access_count/get_job_status/get_printer_status/dummyGET. IVEC-over-HTTP `/canon/ij/command2/port1` (counter/pli/joblog). BJNP TCP 8611 po UDP discovery (~30 s). IPP 106 atrybutów, brak liczników; IPPS TLS fail→abort. `ut_get_use_record` bezużyteczny.
 - **Masa regular Cleaning = 0.70 ± 0.21 g** (manual s.449, tabela jednowierszowa, PASS ≥0.49 g). Deep/system/initial: BRAK mas w manualu.
 - **Czasy:** user cleaning 4 min, deep 5 min, initial filling ~20 min (s.426) vs 22 (s.403) = sprzeczność; s.458 „Cleaning" = fizyczne wacikiem (NIE ink-purge).
 - **Service-mode combo (s.405):** [Stop]+[ON]→5×Stop; wymaga PC+Service Tool v.4.718 (s.414); liczniki przez EEPROM Save/Dump (NIE panel COUNTER).
@@ -48,6 +49,7 @@
 - **Upgrade FW 4.000 zmienia auth/Remote UI** (przed 4.000 hasło=serial) → ryzyko dla kolektora; WSTRZYMAĆ upgrade; publiczny max FW=3.010.
 - **Service Tool (ST 2026-12-22):** Canon nie dystrybuuje publicznie. Darmowo v4718 (shpgn/service_tool_canon hasło „1", SHA-256+VT publikowane; easyFIXS Google Drive wrapper; od v4904 płatne). eBay v6310 $6 (PRO-1000 listed)/v5610 $7–40. ⚠️ **Malware fakt:** datvietcomputer/Canon-service-tool- VT 36/69 Trojan. **UNIKAć:** printerguider/wicreset/resetter.net/samehfix/resetmayin + **datvietcomputer/i-downloadsoftwares.com/newreset.com**. „KelvenBox" = branding printerguidera (nie easyFIXS). NIE brać v5103 z shpgn (przypadek trwałej blokady Pro-10s). Rekomendacja: technik LFP/ASO > eBay v6310/v5610 (VM/hash) > gratis v4718.
 - **N (sieć):** tylko well-formed read-only + testy kontroli dostępu; bez exploitów/fuzzingu/brute-force; abort przy anomalii; auth tylko z poświadczeniami właściciela.
+- **⚠️ Bezpieczeństwo urządzenia (N interim):** `g_password_enable=0` = hasło admina Remote UI nieustawione; SNMP otwarty + cache IVEC bez auth → dane wewnętrzne dostępne w LAN bez uwierzytelnienia. Rekomendacja dla właściciela: rozważyć ustawienie hasła admina / ograniczenie SNMP (zmiana konfiguracji = wyłączna decyzja właściciela; agent nie zmienia).
 
 ## 4. Lokalizacje plików
 - **Wiedza (pushowane):** `docs/plan-cleaning-research.md` (§10.1–10.11 + §11 sesja wznowiona), `docs/ink-consumption-cleaning.md` (§1–8g), `docs/inventory-e1.md`, `docs/e2-firmware-analysis.md`, `docs/e3-prototype.md`.
