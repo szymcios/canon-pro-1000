@@ -95,6 +95,16 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **Kody błędów konserwacji:** 1340 choke valve ↔ SystemCleaning=choke; B507 ink filling ↔ CLN3/10/11; 5250 no wetting liquid ↔ wiper; 5C14/1491 non-ejection ↔ nozzle check; 6500 platen pump life; 1720/1721/1722 MC ↔ W-INK (~80% warn/~100% block).
 - Status: **hipotezy modelowe do weryfikacji** odczytem EEPROM (service mode, za zgodą, read-only) + pomiarami E4/E5. Nie przenosić 1:1 z iPF.
 
+### 8a. Parametry PRO-1000 zweryfikowane z manuala (subagent ekstrakcja; `local-data/servicemanual-analysis/cleaning-parameters.md`)
+- **Masa regular Cleaning (s.449): 0.70 ± 0.21 g** (PRO-1000/PRO-500, pomiar tool-head); PASS = średnia z 5 cykli ≥ 0.49 g (0.91 tylko referencja). **Deep/system/initial-fill/power-on: BRAK mas w manualu** (null).
+- **Czasy (s.403/404/426):** user-mode cleaning 4 min, deep 5 min; service-mode initial ink filling 22 min (s.426 ~20 min ❓); ink system check 1.5; LF corr 2.5; alignments 3.5/4/4.
+- ⚠️ **EEPROM/Nozzle-Check print poprzedza auto-cleaning** (flaga poz.5, s.411) → w sesji read-only używać **EEPROM Save (.txt, zero tuszu)**, nie EEPROM print.
+- **Brak drainowania heada przy wymianie w service-mode** (inaczej niż iPF CLN4/CLN11); **buffer room** unikalny dla PRO (s.449).
+- **Menu „System cleaning frequency → Short"** (s.34, wysokość ≥2000 m); **5250 = wetting counter >100%** (s.54); head-replacement gate: ink ≥30%/level 00–07 + **MC ≤55%** (s.397); 2500 → „Cleaning 2× lub Deep" (s.136).
+- **EEPROM (s.419):** brak glossary w manualu; `PC(N,R,S,H,T,C,I,LT)`, `CT(12 tuszów)`, `CHOKE1–3` (daty), `CH=`/`H-VH=` osobne pola (nie TPAGE), MM, INK_OFF, EROM CLR; semantyka ❓ → diff-plan 5-krokowy (regular→deep→system→kontrola negatywna, EEPROM Save).
+- **vs iPF750:** regular ~30% niżej (0.70 vs 1 g); PRO = flagi + menu frequency, iPF = tabela timingów + 11 CLN z gramami; liczniki tylko EEPROM print (brak panelu COUNTER); Set Time = PC+2 mies.
+- **Do vision:** 11 PNG (priorytet 449/419/415/458); 9 niepewności (semantyka pól, brak mas deep/system, 22/20 min, sprzeczność 415 Head Temp Sensor, CLN↔IVEC hipoteza).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
