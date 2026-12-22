@@ -254,6 +254,14 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - 10 luk do transkrypcji wizyjnej (matryce Y/N s.410/414–415, glossary EEPROM, tabela mas s.449–450); s.455–457/462 obrazkowe → vision. Ekstrakcja parametrów w toku (subagent).
 - error-map: 119 kodów PRO-1000 (63 Service Call + 56 Operator Call), 65 konserwacyjnych, cross-ref A–I (`local-data/servicemanual-analysis/error-map.md`).
 
+### 10.4d Service Tool — pozyskanie i bezpieczeństwo (subagent H; `local-data/servicemanual-analysis/service-tool-research.md`)
+- **Canon NIE dystrybuuje Toola publicznie** (confidential, Canon Service Centers; eService tylko autoryzowani). Opcje: **(1) technik LFP z oficjalnym narzędziem — najbezpieczniejsze** (zlecić wyłącznie Save/Dump, zero Set/Clear); **(2) v5610 z eBay** — udokumentowany EEPROM Save na PRO-300 (BottleImp PK 15653), lista v5610 zawiera Pro1000 (PeterBJ PK 15660); ryzyko repackage/malware, sprzeczne listy sprzedawców; (3) v4718 (SM s.414, ery 2015) — GitHub `shpgn/service_tool_canon` (hasło „1") / easyFIXS „KelvenBox" (AV clean wg testerów PK, autentyczność nieudowodniona, możliwe brak wsparcia nowszego FW).
+- ⚠️ **Trwała blokada service mode potwierdzona wielokrotnie** (PK 15147: „wrong Service Tool can forever shut entry into Service Mode"; Pro-10s po v5103 PK 15653): mechanizm = **mieszanie wersji Toola w jednej sesji**; konsekwencja = wymiana EEPROM/main PCB. **1 wersja = 1 sesja; abort po 2 porażkach.**
+- **Procedura read-only EEPROM dump:** Windows-only, USB, jeden printer; combo s.405; weryfikator wejścia = zmiana PID USB; kolejność **EEPROM Save (.txt, zero tuszu) → Dump Save (.bin)** → opcj. Head/ColorCalib/Media Save → EEPROM print (A4, zużywa tusz, ryzyko blank przy zatkanych dyszach); jedna funkcja naraz do „A function was finished"; exit **soft-off [ON], nigdy kabel** (komit przy czystym zamknięciu). Semantyka PC/CT/CHOKE ❓ → diff dwóch odczytów.
+- **Mitigacje:** VM/maszyna testowa bez internetu; VirusTotal/hash PRZED rozruchem; EEPROM Save backup przed czymkolwiek; brak resetterów + czarna lista protokołu; dumpy poufne.
+- **Rekomendacja:** technik (preferowane) lub v5610 eBay (żądać hasza, skan w VM, jednorazowa próba); v4718 backup; NIE multi-wersje na żywym sprzęcie/cracki/płatne klucze/flashowanie FW. Niewiadoma: komunikacja v4718 z FW 3.010 (❓) → argument za v5610-first.
+- Publiczny max FW PRO-1000 = **3.010**; „4.000 zmienia auth" ❓ niepotwierdzone (brak publicznych śladów 4.000). UNIKAć: printerguider, wicreset/resetter.net/chiplessprinter, samehfix/resetmayin (płatne klucje/malware).
+
 ### 10.5 Ilościowe zużycie konserwacji (społecznościowe, NIE dane serwisowe Canon; #3)
 | Zdarzenie | Zużycie | Wiarygodność |
 |---|---|---|
