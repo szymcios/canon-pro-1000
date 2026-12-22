@@ -1,12 +1,12 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1, E1.2, E1.4 i E1.7 (skrypt odczytu bez LLM) wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 częściowo wykonane (pojedynczy odczyt IPP bez zmiany stanu, brak obiektywnego sygnału czuwania); następne E0.3 (NAS) i domknięcie E1.5**
+Status: **E0.3 wykonane (2026-12-22) — NAS osiąga panel HTTP 200 i IPP successful-ok; E0 w toku; E1.1, E1.2, E1.4 i E1.7 (skrypt odczytu bez LLM) wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 częściowo wykonane (pojedynczy odczyt IPP bez zmiany stanu, brak obiektywnego sygnału czuwania); następne domknięcie E1.5**
 Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.4](inventory-e1.md).
 
 ## Cel i aktualny stan
 
-Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Dostęp z głównej sieci został potwierdzony w ponownej diagnostyce z 2026-12-22: drukarka odpowiada na Remote UI i IPP. Inwentaryzacja E1.1–E1.4 jest w [docs/inventory-e1.md](inventory-e1.md): potwierdzono model `Canon PRO-1000 series` i firmware `3.010`, pełne menu Remote UI z ekranami statusu, ustawień, systemu, LAN, historii zadań i błędów oraz pełny zestaw atrybutów IPP `Get-Printer-Attributes` (stan `idle`, poziomy 12 tuszy i MC, ostrzeżenia). Pełna historia zadań z Remote UI to 47 wpisów (37 `OK`, 10 `CANCEL`, zakres 01/07/2026–24/11/2026, łącznie 27,046 ml dla OK, rozbicie na 12 kolorów). Canon Accounting Manager (wersja 1.6.7) wyeksportował 14 zapisanych zadań (7 Complete, 7 Canceled, lipiec 2026); 14/14 koreluje z Remote UI po korekcie czasu +1 h, ale magazyn aplikacji jest niekompletny (USB, brak 33 zadań). Nie potwierdzono jeszcze dostępu z NAS ani wpływu odpytywania (E1.5). Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Wcześniejsza diagnostyka z tego samego dnia (poniżej) nie wykryła drukarki z głównej sieci; wskazywała na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
+Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Dostęp z głównej sieci został potwierdzony w ponownej diagnostyce z 2026-12-22: drukarka odpowiada na Remote UI i IPP. Inwentaryzacja E1.1–E1.4 jest w [docs/inventory-e1.md](inventory-e1.md): potwierdzono model `Canon PRO-1000 series` i firmware `3.010`, pełne menu Remote UI z ekranami statusu, ustawień, systemu, LAN, historii zadań i błędów oraz pełny zestaw atrybutów IPP `Get-Printer-Attributes` (stan `idle`, poziomy 12 tuszy i MC, ostrzeżenia). Pełna historia zadań z Remote UI to 47 wpisów (37 `OK`, 10 `CANCEL`, zakres 01/07/2026–24/11/2026, łącznie 27,046 ml dla OK, rozbicie na 12 kolorów). Canon Accounting Manager (wersja 1.6.7) wyeksportował 14 zapisanych zadań (7 Complete, 7 Canceled, lipiec 2026); 14/14 koreluje z Remote UI po korekcie czasu +1 h, ale magazyn aplikacji jest niekompletny (USB, brak 33 zadań). Dostęp z NAS potwierdzono 2026-12-22 (E0.3 — panel HTTP 200 i IPP `successful-ok`). Wpływ odpytywania (E1.5) oceniono częściowo: pojedyncze zapytanie IPP nie zmieniło stanu, ale brak obiektywnego sygnału czuwania. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Wcześniejsza diagnostyka z tego samego dnia (poniżej) nie wykryła drukarki z głównej sieci; wskazywała na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
 
 Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-1000 lokalnie, zanim wybierzemy technologię kolektora i sposób wykrywania czyszczeń. To nie jest jeszcze etap optymalizacji konserwacji ani automatycznego drukowania.
 
@@ -16,7 +16,7 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 |---|---|---|---|---|
 | E0.1 | Potwierdzić stan WLAN i IPv4 na LCD | Właściciel | Częściowo — sieć działa, brak odczytu z LCD | Połączenie aktywne i adres IPv4 przydzielony |
 | E0.2 | Wejść na Remote UI z Maca lub iPhone'a w głównej sieci | Właściciel | Potwierdzone wstępnie (2026-12-22) — HTTP 200 z głównej sieci | Panel odpowiada; zanotowany wynik bez zmian ustawień |
-| E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Do wykonania | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
+| E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Wykonane (2026-12-22) — z NAS panel HTTP 200 (0,23 s) i pojedyncze IPP `successful-ok` (372 ms): `Canon PRO-1000 series`, firmware `3.010`, stan `idle` | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
 | E0.4 | Inwentaryzacja egzemplarza i stanu początkowego | Właściciel + agent | Częściowo — model `Canon PRO-1000 series`, firmware `3.010` i podstawowe ustawienia/stan odczytane; brak jawnych ustawień konserwacji | Model, firmware, stan zasilania, dostępne ustawienia konserwacji odczytane lub oznaczone jako niedostępne |
 | E0.5 | Porównać widoczność drukarki z sieci głównej i gościnnej | Właściciel + agent | Wykonane (2026-12-22) — drukarka widoczna i osiągalna z głównej sieci; most niepotrzebny | Jednoznaczny wynik: brak połączenia drukarki, izolacja sieci albo działający dostęp; bez zmian konfiguracji routera |
 | E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Wykonane (2026-12-22) — pełne menu i odczyty tylko-do-odczytu (status, system, LAN, historia zadań i błędów, ustawienia); sesja wylogowana | Lista ekranów, pól i rzeczywistych odczytów |
@@ -69,6 +69,19 @@ Po zmianie po stronie otoczenia sieciowego drukarka stała się widoczna z głó
 - Istniejąca kolejka CUPS skonfigurowana przez Bonjour `_ipps._tcp` nadal pokazuje `Offline`; bezpośredni IPP po IPv4 działa. Do decyzji później: przełączyć kolejkę na stały adres IPP albo poczekać na poprawę ogłoszeń Bonjour.
 
 Wniosek: główna przyczyna braku widoczności (izolacja gości lub brak połączenia) już nie występuje w bieżącym stanie. Warianty mostu/proxy z poprzedniej sekcji pozostają planem awaryjnym i nie są potrzebne, dopóki drukarka jest osiągalna z głównej sieci. Ryzyko: adres IPv4 może się zmienić po restarcie DHCP — warto rozważyć rezerwację DHCP, ale to zmiana konfiguracji po decyzji właściciela.
+
+## E0.3 — dostęp z docelowego hosta lokalnego (NAS)
+
+Data: 2026-12-22. Testy wykonane z NAS (połączenie SSH), wyłącznie odczytowo, bez zmian konfiguracji i bez zadań druku:
+
+| Test z NAS | Wynik |
+|---|---|
+| Panel Remote UI (`HTTP GET /`, limit 8 s) | `HTTP 200`, czas 0,233 s |
+| IPP `Get-Printer-Attributes` (jedno zapytanie HTTP POST na port 631, `/ipp/print`, limit 8 s) | HTTP 200, status IPP `successful-ok`, czas 372 ms |
+| Odpowiedź urządzenia | `Canon PRO-1000 series`, firmware `3.010`, stan `idle` (enum 3), `marker-supply-low-warning`, kolejka 0 |
+| Narzędzia dostępne na NAS | `curl` 8.5.0, `python3`, `nc`; brak `ipptool` |
+
+Wniosek: docelowy host lokalny (NAS) ma działający dostęp do panelu i IPP drukarki w głównej sieci; most/proxy z wcześniejszych wariantów awaryjnych nie są potrzebne. Brak `ipptool` na NAS nie blokuje kolektora — IPP można wysłać z `python3` (biblioteka standardowa), a Remote UI przez `curl`/`python3`. Nie testowano z NAS pełnego skryptu historii zadań ani cyklicznego odpytywania (A5 czeka na E1.5).
 
 ## Zakres inwentaryzacji danych E1
 
