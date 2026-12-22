@@ -128,6 +128,34 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **IVEC typy:** regular.deep/agitation/choke/flashing/RollerCleaning/nozzle_check.
 - Żywe wartości liczników w EEPROM; firmware = słownik + domyślne. **Progi czasowe/objętości do ekstrakcji z kodu** (następny krok). Korelacja z EEPROM sample (manual s.419: PC/CT/CHOKE).
 
+### 8e. Manual — przeszukanie wyczerpujące + transkrypcje 12–15 (subagenci T+M, 2026-12-22; `local-data/servicemanual-analysis/fulltext-search/`, `docs/servicemanual/12–15`)
+- **Glossary PC/CT/CHOKE DEFINITYWNIE NIE ISTNIEJE** (sweep 471 stron: tokeny pól EEPROM tylko s.419; „glossary"/„abbreviation" = 0 trafień; s.418 = Purpose + 4 kroki). Semantyka liczników rozstrzygalna wyłącznie: diff EEPROM na żywo / firmware NVRAM / IVEC counter.
+- **Progi czasowe 720h/96h/3120h NIE występują w manualu PRO-1000** (to rodzina iPF750, niepotwierdzona). Jedyne: Set Time = PC+2 mies. (s.403/428); System cleaning frequency = menu + opcja „Short" (s.34), wartości domyślne ❓.
+- **Platen Pump Counter (s.442–443):** licznik = **obroty platen pump roller**; reset TYLKO po wymianie roller unit; próg „6500" nieujawniony; **UI NIE ma odczytu wartości (tylko Set/clear)** → monitorowanie wyłącznie EEPROM dump+diff. Błąd 6500 „life reached" (s.145, 23 bliknięcia).
+- **Wetting Liquid Counter (s.440–441):** licznik = ilość zużytego wetting liquid w EEPROM; **% co 10%**; reset 0 po wymianie blade cleaner unit; migracja po main PCB; **>100% → Error 5250** (s.54). Fizyczna definicja płynu BRAK (związek z cyklem blade cleaner). ⚠️ sprzeczność bliknięć: s.8/54 „7×" vs s.144 „8×".
+- **Initial Ink Filling (s.426–427):** ~20 min vs 22 min (s.403) = sprzeczność; **8 bliknięć = MC, 16 = tusz**; drenuje istniejący tusz przy próbie na napełnionym układzie; zużycie = identyczne jak on-arrival purging (relacyjnie, brak g/ml); 2 metody.
+- **s.454: 250±20 / 150±15 to SMAR, nie tusz** (korekta). MC/buffer room: brak ml/g w całym manualu.
+- **Warunki service-mode (s.397):** ink level 00–07 = ≥30%, MC ≤55% (poszlaka skali IL: 08/09 = <30%).
+- **s.419 rozstrzygnięcia znakowe (Vision confidence 1.00):** `D=021.6` (nie 0=), `OHSN=00000B2A` (nie 82A), `Matto=00001` *(sic)*, `LF(025 0 6 174)` = 4 tokeny, klucze `PBK/MBK/CO/B`, `EROM CLR=01`, `PC(...I=0000)` = litera I.
+- **s.414 kolumna PRO-1000/500 zweryfikowana 100%** (warstwa x=547 + vision 6×); **Head Temp Sensor s.415 Y = błąd druku** (konsensus 3:1 = N); Data Save s.415 = Y tylko 1000/500.
+- **Narzędzia bez tokenów:** PyMuPDF `fitz` 1.26.5 + **Swift/Vision OCR on-device (0 tokenów, confidence 1.00)**; 471/471 stron ma warstwę tekstową; komendy reuse w `fulltext-search/report.md` + `tools/ocr.swift`. Nic nie czeka na vision.
+
+### 8f. Firmware — ekstrakcja tabel parametrów (subagent F + dump_maint.py; `local-data/firmware/lz/maintenance-dump.txt`, `maintenance-strings.md §6`)
+- **Segmentacja rozwiązana:** dyskryminator M bajt5 `seg_type`; `0xf0` → zlib (5 rekordów, adler OK), pozostałe → STORED surowe. Hipoteza „78DA = segmenty" ODRZUCONA (4909 kandydatów, żaden eof poza f0; non-f0 = surowy firmware/PNG IDAT). `firmware_image.bin` 98 159 568 B, sha256 MATCH.
+- **NOWE liczniki NVRAM:** `PlatenPumpCnt` (↔s.442), `VWetLiquid` (↔s.440), `CleaningDotcntLow`, `HkTotalAveDotcnt`, `Protect4IllegalCount/RetryFlag`, `Protect5IllegalCount/RetryFlag`, `PliCapCloseTime1–5`, `NChokeCleaningHbB/C`, `LastAgitateTime`, `LastCapOpenTime`, `CapOpenTimeA/B/C`, `SecondTransportFshipmentFlag`.
+- 🔥 **IVEC `servicetype="counter"` @0x805e31 i `"pli"` @0x8068c9** — kandydat odczytu liczników konserwacji przez sieć (GetStatus/GetCapability); weryfikuje agent N (read-only).
+- **Remote UI JS:** `special_gett_agitation()` = GETINFO=0 (getter); `special_sett_agitation()` = SETINFO=0 + OnOffSW00/Screen_5680 (SETTER — nie wysyłać).
+- **Szablon EEPROM print:** `SYS_CLN_FRQ=#` @0x515499 + `TPAGE(TTL=#####)`; menu testów `PURGE RUN/CAPRUN/Cap Endurance/Wiping Endurance/P GAP RUN/CS Run` @0x4e83cd.
+- **Interpretacja wartości float/progów NIEPOTWIERDZONA** (tag 0x3d22, u32 przy nazwach) — progi czasowe/objętości do parsowania z kodu ARM/Thumb; nie podawać liczb bez walidacji.
+
+### 8g. Service Tool — dostępność (subagent ST; `local-data/servicemanual-analysis/service-tool-availability-report.md`)
+- **Definitywnie: dostępny publicznie/darmowo WYŁĄCZNIE jako nieautoryzowane kopie poufnego narzędzia; NIE istnieje wersja legalna/oficjalna/przetestowana publicznie na PRO-1000.** Canon oficjalnie NIE (confidential, serwisy).
+- **Darmowo:** v4718 (dokładnie wersja z SM s.414) — GitHub `shpgn/service_tool_canon` (releases v4718/v4906/v5103, hasło „1", publikowane SHA-256 + VT, 9,4k pobrań v4718) + easyFIXS (Google Drive, wrapper). easyFIXS: v4718 free + wsparcie Pro-500/Pro-1000; **od v4904 nowsze płatne**. Natywny v4718 (601 KB, MD5 f7f02a18…) Jotti 0/13 clean (2026-05-03) — najmocniejszy darmowy trop, brak znanego kanału pobrania.
+- **Tani:** eBay **v6310 $6** żywa aukcja z „PRO-1000 series" (item 801019216863); „ST 6.500" (12.06.2025); v5610 $7–40 (PeterBJ PK 15660: Pro1000 listed compatible; jedyny udokumentowany teren EEPROM Save = PRO-300+v5610, PK 15653).
+- ⚠️ **Malware = fakt 2026:** repo `datvietcomputer/Canon-service-tool-` (TOOL0006V6310.exe) VT **36/69** Trojan/spyware. Blacklista += datvietcomputer, i-downloadsoftwares.com, newreset.com. **„KelvenBox" = branding printerguidera** (nie easyFIXS).
+- **Alternatywy read-only bez service mode: BRAK dla liczników.** `akm12-dev/sav-service-tool` pole `eeprom_save` = „missing" (ramki service-mode PRO nie są publicznie zreverse'owane). `print-lab` (macOS MIT, testowany PRO-1000) + `Pro300_tracker` (SNMP) = monitoring MC/błędów/cyklów, nie PC/CT/CHOKE.
+- **Rekomendacja:** (1) technik LFP/ASO z oryginałem (jedyna pewna; zlecić tylko EEPROM Save+Dump; kontekst: naprawa headu ASO 893 €, sam odczyt ułamek). (2) DIY eBay v6310/v5610 ~$6 (żądać hashy, VM bez net, 1 wersja=1 sesja, EEPROM Save pierwszy klik, abort po 002/005/006; sesja PRO-1000 byłaby publicznie pierwszą → ryzyko akceptowalne, nie zerowe). (3) DIY gratis v4718 shpgn (NIE v5103 — przypadek trwałej blokady Pro-10s; wrapper 22 MB nieznane pochodzenie, FW 3.010 ❓). Tani krok przed zakupem: sondaż SNMP/IVEC na własnej drukarce (agent N).
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)

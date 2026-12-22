@@ -11,6 +11,7 @@ Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) ·
 - **Zasada właściciela (nadrzędna, niemodyfikowalna do końca sesji):** przed każdą zmianą na komputerze (zapis/edycja pliku, instalacja, konfiguracja) oraz przed wysłaniem czegokolwiek na zewnątrz — poinformować właściciela beforehand. Read-only research publicznych stron na polecenie właściciela jest objęty tym poleceniem.
 - Granice projektu: dostęp sieciowy do drukarki **wyłącznie odczytowy**; bez flashowania/modyfikacji firmware, bez uruchamiania aktualizatora na produkcyjnym sprzęcie, bez zadań druku, bez inicjowania czyszczeń, bez SNMP SET i zmian ustawień bez zgody, bez obchodzenia zabezpieczeń i bez exploitów. Surowe dane/binaria/IP/MAC/numery seryjne/nazwy dokumentów — poza repozytorium.
 - **Nowo znalezione narzędzia RE (`canon-ij-maint`, `canon-megatank-reset`) wysyłają komendy konserwacji i zapisy do EEPROM drukarki. NIE uruchamiamy ich na PRO-1000.** Czytamy wyłącznie ich kod i dokumentację offline, dla wiedzy o protokole. Każde wejście w service mode / odczyt EEPROM na urządzeniu — osobna zgoda właściciela, read-only, bez zapisów/resetów.
+- **Wyjątek właściciela (2026-12-22, jawny, sesja wznowiona):** agent **N** (głęboki rekonesans sieciowy) upoważniony do **testów kontroli dostępu well-formed** — bezpośrednie GET odkrytych z HTML/JS endpointów read-only bez logowania, BJNP/PIPS bez auth, IPP atrybuty vendorowe, IVEC GetStatus/GetCapability (w tym `servicetype="counter"`). **Nadal ZAKAZANE:** exploity/fuzzing/malformed packets, brute-force/zgadywanie poświadczeń (w tym „domyślnych"), zmiany konfiguracji/SNMP SET/zadań druku/czyszczeń/TestPrint/SETINFO/zapisów EEPROM/operacji firmware. Warunek właściciela: **bez awarii i bez trwałej zmiany firmware** (dlatego exploity/fuzzing wykluczone — nie gwarantują tego). Kanały wymagające auth = kandydaci do decyzji właściciela (poświadczenia tylko z jego ręki). Abort po 2 porażkach/anomalii.
 
 ## 1. Stan wiedzy (co już mamy)
 
@@ -347,3 +348,35 @@ Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-10
 - [Service manual QY8-13EZ-000 (sdott-parts)](https://www.sdott-parts.com/canon-imageprograf-pro-1000-pro-500-service-and-parts-manual.html) · [DPReview service manual](https://www.dpreview.com/forums/threads/canon-imageprograf-pro-1000-service-manual-and-parts-manual.4711050/) · [Reddit service mode](https://www.reddit.com/r/printers/comments/1mncvd4/canon_pro1000_service_mode/)
 - [Canon ART168115 panel](https://support.usa.canon.com/kb/s/article/ART168115) · [ART164218 firmware z panelu](https://support.usa.canon.com/kb/s/article/ART164218) · [ErrorCode PRO-1000 2114](https://ij.manual.canon/ij/webmanual/ErrorCode/PRO-1000%20series/SK/ERR/2114.html) · [1270](https://ij.manual.canon/ij/webmanual/ErrorCode/PRO-1000%20series/UK/ERR/1270.html)
 - [REA case](https://github.com/songshikang0111/awesome-REA-cases/blob/main/cases/canon-pro-1000-firmware-emulation.md) · [droidzone/canong1000 PPD](https://github.com/droidzone/canong1000/blob/master/pixmag1000.ppd)
+
+## 11. Sesja wznowiona 2026-12-22 (wieczór) — stan i nowe ustalenia
+
+Subagenci (hierarchia modeli właściciela: Flash domyślnie / qwen3.8-max trudne / qwen4-max bardzo trudne): **F, T, M, ST zakończone; N w toku**. Szczegóły: `docs/ink-consumption-cleaning.md` §8e–8g, `docs/SESSION-HANDOFF.md`, raporty w `local-data/`.
+
+### 11.1 Tor F — firmware (qwen4-max, ZAKOŃCZONE)
+- Pełny obraz złożony i zweryfikowany: `firmware_image.bin` 98 159 568 B, sha256 MATCH; segmentacja = M bajt5 `seg_type` (`0xf0` zlib 5 rekordów adler OK, reszta STORED); hipoteza 78DA odrzucona numerycznie.
+- 🔥 **IVEC `servicetype="counter"` @0x805e31 + `"pli"` @0x8068c9** — nowy kandydat odczytu liczników konserwacji przez sieć (tor S/N).
+- Nowe liczniki NVRAM: `PlatenPumpCnt`↔s.442, `VWetLiquid`↔s.440, `CleaningDotcntLow`, `HkTotalAveDotcnt`, `Protect4/5IllegalCount/RetryFlag`, `PliCapCloseTime1–5`.
+- Remote UI JS: `special_gett_agitation` (GETINFO=0 getter) / `special_sett_agitation` (SETINFO=0 setter). Szablon EEPROM `SYS_CLN_FRQ=#`/`TPAGE(TTL=#####)`.
+- **Progi czasowe/objętości: interpretacja float NIEPOTWIERDZONA** — do parsowania z kodu ARM/Thumb (następny krok). Dowody: `lz/maintenance-dump.txt`, `maintenance-strings.md §6`, `lz/report.md (e)`.
+
+### 11.2 Tory T+M — manual bez tokenów + transkrypcje (ZAKOŃCZONE)
+- **Narzędzia 0-tokenów:** PyMuPDF fitz 1.26.5 + Swift/Vision OCR on-device (confidence 1.00); 471/471 stron tekstowych; `fulltext-search/` (pages/, matrix-, supported-functions-, tools/ocr.swift, report.md, search-results.md).
+- **Glossary PC/CT/CHOKE definitywnie NIE istnieje** (sweep 471 s.). **Progi 720h/96h/3120h NIE w manualu PRO-1000** (rodzina iPF, niepotwierdzona).
+- Transkrypcje `docs/servicemanual/12–15` + appendix 09: EEPROM Information (s.416–419/429/437), Initial Ink Filling (s.426–427, ~20 vs 22 min, 8/16 blinks), Wetting Liquid Counter (s.440–441, %co 10%, >100%→5250), Platen Pump Counter (s.442–443, obroty rollera, **UI bez odczytu wartości**). s.414 kolumna PRO 100% zweryfikowana; Head Temp Sensor s.415 Y = błąd druku (3:1 N).
+- Otwarte ❓ wymagają sprzętu/diffu: semantyka PC/CT/CHOKE, pole W=, skala IL, próg 6500/1720, objętość initial fill, fizyczna definicja wetting liquid.
+
+### 11.3 Tor ST — Service Tool dostępność (qwen3.8-flash, ZAKOŃCZONE)
+- **Definitywnie: tylko nieautoryzowane kopie poufnego narzędzia; brak wersji legalnej/oficjalnej/przetestowanej publicznie na PRO-1000.** Darmowo v4718 (shpgn GitHub hasło „1" + easyFIXS; od v4904 płatne); tanio eBay v6310 $6 (PRO-1000 listed)/v5610. ⚠️ Malware fakt: datvietcomputer VT 36/69; blacklista += datvietcomputer/i-downloadsoftwares/newreset; „KelvenBox"=branding printerguidera.
+- **Brak read-only alternatywy dla liczników bez service mode** (sav-service-tool eeprom_save „missing"; print-lab/Pro300_tracker = MC/błędy, nie PC/CT).
+- Rekomendacja: technik LFP/ASO (pewna) > eBay v6310/v5610 ~$6 (VM/hash/1 wersja=1 sesja) > gratis v4718 shpgn (nie v5103). Szczegóły: `service-tool-availability-report.md`, ink §8g.
+
+### 11.4 Tor N — głęboki rekonesans sieciowy (qwen4-max, W TOKU)
+- Mapa wszystkich read-only dróg do danych wewnętrznych + **testy kontroli dostępu well-formed** (wyjątek właściciela §0). Trop IVEC `servicetype="counter"` przekazany. Wynik: `local-data/network-deep/` (report.md, data-map.md, candidates-pending.md, probes/). Granice: bez exploitów/fuzzingu/brute-force/auth bez poświadczeń; abort przy anomalii.
+
+### 11.5 Następne kroki (priorytet)
+1. N: mapa sieci + IVEC counter → czy liczniki konserwacji dostępne bez auth/service mode.
+2. F: parsowanie kodu ARM/Thumb → konkretne progi czasowe/objętości + dispatch IVEC (wartości, nie tylko nazwy).
+3. Decyzja właściciela Service Tool (technik/eBay/gratis) → EEPROM Save diff PC/CT/CHOKE (realne liczniki).
+4. E4 Shelly (instalacja 2026-12-23) → baseline zużycie.
+5. Synteza: kiedy/ile tuszu na czyszczenia, progi, optymalizacja.
