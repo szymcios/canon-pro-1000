@@ -359,6 +359,7 @@ Subagenci (hierarchia modeli właściciela: Flash domyślnie / qwen3.8-max trudn
 - Nowe liczniki NVRAM: `PlatenPumpCnt`↔s.442, `VWetLiquid`↔s.440, `CleaningDotcntLow`, `HkTotalAveDotcnt`, `Protect4/5IllegalCount/RetryFlag`, `PliCapCloseTime1–5`.
 - Remote UI JS: `special_gett_agitation` (GETINFO=0 getter) / `special_sett_agitation` (SETINFO=0 setter). Szablon EEPROM `SYS_CLN_FRQ=#`/`TPAGE(TTL=#####)`.
 - **Progi czasowe/objętości: interpretacja float NIEPOTWIERDZONA** — do parsowania z kodu ARM/Thumb (następny krok). Dowody: `lz/maintenance-dump.txt`, `maintenance-strings.md §6`, `lz/report.md (e)`.
+- **F2 (qwen4-max, CMD-001):** format NVRAM ROZSTRZYGNIĘTY (name\0+pad+u16 id+tag 0x3d22, stride 28; konstruktor @0x74e25d, id→obj+0x18); **słownik bez wartości progów**; mapa id kompletna (AutoCleaningInterval=0xb28c). Fałszywe tropy wykluczone (720h/6500 = tabela lookup co 250; silnik = same nazwy). Narzędzie: LLVM objdump thr_dis.py. **Wartości liczbowe ZABLOKOWANE** (stripped Thumb, brak xrefów absolutnych ADR/MOVW+MOVT). Next: skan MOVW/MOVT → callerzy → CMP/stałe; SYS_CLN_FRQ przed 0x515499. Dowody: `lz/thresholds-report.md`, thr_nvram_recs.json, disasm-*.txt.
 
 ### 11.2 Tory T+M — manual bez tokenów + transkrypcje (ZAKOŃCZONE)
 - **Narzędzia 0-tokenów:** PyMuPDF fitz 1.26.5 + Swift/Vision OCR on-device (confidence 1.00); 471/471 stron tekstowych; `fulltext-search/` (pages/, matrix-, supported-functions-, tools/ocr.swift, report.md, search-results.md).
