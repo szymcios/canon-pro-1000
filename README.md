@@ -143,4 +143,16 @@ Koordynator scala wyniki; nie mnoży osobnych globalnych instrukcji projektu. Po
 
 Rozpocząć E0 i E1 na własnym urządzeniu lokalnie. Nie podejmować żadnej automatycznej akcji wydrukowania lub zmiany konfiguracji. Dopiero po zweryfikowaniu dostępnych pomiarów wybrać metodę zbierania danych do baseline.
 
+
+### E0 — dostęp do sieci (diagnostyka wstępna)
+
+Canon dokumentuje Wi-Fi wyłącznie w paśmie 2,4 GHz (802.11b/g/n), WPA2-PSK/AES oraz przewodowy Ethernet 10/100 Mb/s. Brak WPA3 w specyfikacji. Nie można jednocześnie używać trybu przewodowego i bezprzewodowego. W razie problemu z Wi-Fi: sprawdzić widoczność sieci, zgodność zabezpieczeń, hasło, DHCP, filtr MAC oraz aktualny stan połączenia i uzyskanie adresu na LCD. Dedykowany kompatybilny SSID (2,4 GHz, WPA2/AES, kanał 1/6/11, 20 MHz) jest propozycją diagnostyczną, nie zweryfikowaną konfiguracją konkretnego routera; nie obniżać zabezpieczeń głównej sieci. Preferowany Ethernet, o ile dostępny fizycznie, dla stabilnych pomiarów. Po połączeniu należy sprawdzić dostęp z hosta kolektora (nieizolowana sieć lub odpowiednie reguły dostępu) bez wystawiania drukarki do internetu.
+
+- [Specyfikacja sieciowa Canon](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-076.html)
+- [Menu ustawień i odczytu LAN](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/PL/UG/ug_changing_settings0300.html)
+- [Diagnostyka WPA/WPA2](https://ij.manual.canon/ij/webmanual/Tutorial/PRO-1000%20series/RO/TRL/trl-t5024-b.html)
+- [Ograniczenia połączeń](https://ij.manual.canon/ij/webmanual/Tutorial/PRO-1000%20series/EN/TRL/trl-a0002.html)
+
+Stan: przyczyna problemu z połączeniem nieustalona; brak pomiarów, żadnej zmiany konfiguracji urządzenia przez agenta.
+
 **Stan faktyczny:** wykonano wstępne badanie publicznych źródeł. Nie nawiązano aktywnego połączenia z drukarką, nie odczytano jej firmware ani nie wykonano eksperymentów fizycznych. Podane wartości i progi służą do formułowania hipotez.
