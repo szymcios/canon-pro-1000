@@ -10,7 +10,7 @@ Dwa zainstalowane oryginalne zbiorniki zostały kolejno wyjęte, zważone i pono
 | PC | 114,48 | 57,18 | 57,30 | 20% |
 | Suma | 231,02 | 114,72 | 116,30 | — |
 
-Do potwierdzenia: czy oba nowe zbiorniki były ważone bez opakowań (w tej samej konfiguracji co używane, w tym ewentualne osłony), dokładność/powtarzalność wagi, odczyt markerów po eksperymencie. Różnica mas egzemplarzy jest przybliżeniem ubytku zakładając porównywalną konstrukcję i masę napełnienia; nie jest bezpośrednim pomiarem tej samej sztuki przed/po.
+Właściciel potwierdził ważenie nowych zbiorników bez opakowań i dodatkowych osłon, porównywalnie z używanymi. Do potwierdzenia pozostają dokładność/powtarzalność wagi i odczyt markerów po eksperymencie. Różnica mas egzemplarzy jest przybliżeniem ubytku zakładając porównywalną konstrukcję i masę napełnienia; nie jest bezpośrednim pomiarem tej samej sztuki przed/po.
 
 ## Szacunek poziomu fizycznego
 
@@ -33,6 +33,6 @@ Oba szacunki są zbliżone (~29–31%), mimo różnych zgrubnych markerów E1. N
 - Odczytać markery i MC/ostatnie zadania w trybie read-only w kolejnym zwykłym cyklu zbierania danych; zachować dokładny czas. Nie wymuszać wydruku lub czyszczenia.
 - Po dostawie zważyć nową MC-20 bez opakowania, zanotować masę. Obecna MC będzie ważona przy naturalnej wymianie wg instrukcji; nie wymieniać tylko dla testu. Różnica wobec nowej daje przyrost zatrzymanego odpadu (nie całkowitą historyczną masę wypompowaną z uwagi na odparowanie i różnice obudów).
 - Po instalacji zweryfikowanego miernika Shelly uchwycić pierwszą naturalną wymianę tuszu i korelację z mocą, stanem i MC. Nie ponawiać nadmiarowych wyjęć eksperymentalnych; Canon zaleca pozostawianie wkładów do następnej wymiany.
-- Uzupełnić zapis o potwierdzenie sposobu ważenia i ewentualny rzeczywisty pomiar pustej obudowy w przyszłości; nie otwierać wkładów.
+- Uzupełnić zapis o ewentualny rzeczywisty pomiar pustej obudowy w przyszłości; nie otwierać wkładów.
 
 Powiązania: [audyt E0–E1](audit-e0-e1-2026-12-22.md), [inwentaryzacja E1](inventory-e1.md), [badanie setupu/MC-20](research-initial-fill-mc20.md), [protokół E3](research-e3-power-meter.md). Dane właściciela, nie pomiar realizowany bezpośrednio przez agenta.
