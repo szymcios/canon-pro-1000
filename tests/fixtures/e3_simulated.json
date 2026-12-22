@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "run_id": "sim-2026-12-22T15-30-00Z",
+  "captured_at": "2026-12-22T15:30:00+00:00",
+  "printer": {
+    "ipp": {
+      "status_code": "successful-ok",
+      "attributes": {
+        "printer-state": "idle",
+        "printer-state-reasons": [
+          "marker-supply-low-warning",
+          "marker-waste-almost-full-warning"
+        ],
+        "printer-firmware-string-version": "3.010",
+        "printer-up-time": 14784063,
+        "queued-job-count": 0,
+        "printer-uri-supported": [
+          "ipp://PRIVATE_HOST/ipp/print"
+        ],
+        "printer-device-id": "MFG:Canon;MDL:PRO-1000;SN:SECRET"
+      }
+    },
+    "remote_ui": {
+      "system": {
+        "PAGE_SYSTEMINFO": {
+          "ROM_VER": "3.010",
+          "SERIAL_NUM": "SECRET_SERIAL",
+          "PRINTER_NAME": "SECRET_NAME"
+        }
+      },
+      "status": {
+        "PAGE_PRNINFO": [
+          {
+            "BST_STATE": "0",
+            "MODE": "NORMAL"
+          }
+        ]
+      },
+      "job_history": {
+        "jobs": [
+          {
+            "START_TIME": "24/11/2026 22:06:27",
+            "END_TIME": "24/11/2026 22:12:17",
+            "STATUS": "OK",
+            "MEDIA_TYPE": "Matte",
+            "MEDIA_SIZE": "A4",
+            "USED_AREA": "1247",
+            "TOTAL_INK": "00001.605",
+            "InkMbk": "0.500",
+            "InkCop": "0.100",
+            "DOC": "SECRET_DOC",
+            "USER": "SECRET_USER"
+          },
+          {
+            "START_TIME": "01/07/2026 16:06:26",
+            "END_TIME": "01/07/2026 16:07:00",
+            "STATUS": "CANCEL",
+            "USED_AREA": "623",
+            "TOTAL_INK": "0.000",
+            "InkMbk": "0.000"
+          }
+        ],
+        "summary": {
+          "total": 2,
+          "statuses": {
+            "CANCEL": 1,
+            "OK": 1
+          }
+        }
+      }
+    }
+  },
+  "energy": {
+    "source": "simulated",
+    "samples": [
+      {
+        "timestamp": "2026-12-22T15:30:00Z",
+        "power_w": 1.1
+      },
+      {
+        "timestamp": "2026-12-22T15:30:05Z",
+        "power_w": 1.3
+      },
+      {
+        "timestamp": "2026-12-22T15:30:10Z",
+        "power_w": 1.1
+      }
+    ]
+  }
+}
