@@ -211,6 +211,15 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **Weryfikacja objdump WYKONANA (subagent C; `local-data/firmware/f3-verify/report.md`): PC-side transformacja WYKLUCZONA instruktażowo.** Jedyne WriteFile 0x515830 = memcpy verbatim (1 caller); zero opcode transformacji (xor/shift/rotate) w send/transport/uplink; loader 0x402090→0x401df0 zwraca ptr prosto do .rsrc. Framing inline 0x406940: `ESC[K\x02\x00\x00\x1fBJLSTART\n` + ciało verbatim + `BJLEND\n`, chunk 2000/5000. Szablony BJL w .data („ControlMode=Driver/$JobType=Mnt") = martwe statyki (0 referencji).
 - Strategia: kontynuować region B known-plaintext + MI (dekoder printer-side → kodowanie odwracamy z payloadu). Walidacja zdekodowanego: ARM/Thumb + PIXMA_SIG + entropia (MD5000 waliduje zakodowany, nie zdekodowany).
 
+### 10.3c Region B — warstwa codebooku ZŁAMANA (subagent region B; `local-data/firmware/regionb/report.md`)
+- **Struktura (korekta F2):** superramki okresu 3 [M, D1, D2]; M marker col4–7=`7a b8 9f 74`; 6 040 863 markerów = 1/3 ramek; 4 anomalie. Strefy bez markerów: head (0–53 KB bootstrap), A (8,7–9,0 MB), B1 (141,76 MB), B2 (141,95 MB). Dup-zony D1≡D2 75% (ślad LZ).
+- **Col0 known-plaintext SOLVED:** cykl 16-stanowy (nie 8), +1 mod 16 na 6 040 862 przejściach, 3 przerwy. Tabela symbol→nibble 16/16: n<10→0x10|(n^2), n≥10→0x60|((n−9)^2).
+- **Parowanie:** col 2j=hi nibble, 2j+1=lo → ramka 8 B. MI≈0 w ciele (skompresowane); sygnał ze stref.
+- **16 codebooków kolumn dopasowanych** (n<10→Bd|(n^k), n≥10→Bl|((n−9)^k)); census 20k ramek: tylko markery M nieznane; 0x7a/b8/9f/74 = typ ramki.
+- 🔥 **Walidacja: head (52 KB) dekoduje się do bootstrapu ARM** (nagłówek BE 0x41/„10ED"/0x903/0x2f0; 1110 rekordów [15 f0 06 addr16 b5 b6 b7]+16 B; adres=index×16, 0 rozbieżności; gęstość ARM 0xE 37.8/50.1%, e59f0408 LDR). Adler-32 odrzucony dla pól head; możliwy dla segmentów „15 f0".
+- **GO warunkowe: codebook złamany; pełny obraz ~145 MB wymaga warstwy LZ/delta** (ciało entropia ~6.3, skompresowane).
+- Następny krok: dekodowanie strumienia do nibli + atak LZ (tokeny 6-B body dup-zona, deskryptor „15 f0 <t> <sig>" w M, pola b5/b6/b7 head 165 distinct = słownik offset/długość?, adler32 per segment 768 B/strona 0x1000). **Subagent LZ (mocniejszy model) w toku.**
+
 ### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
 - **Wejście = sekwencja przycisków panelu, NIE komenda USB** (lekcja G6020). Po wejściu USB re-enumeruje (normal PID → service PID); transport = **vendor control EP0 `0x41`/`0xC1`, ramka `[cmd][arg_hi][arg_lo][payload]` VERBATIM**; sesja z keyword; **commit liczników EEPROM przy czystym wyłączeniu przyciskiem Power** („accepted ≠ committed"). Konkretne bajty/PID/SR5 trzeba wywieść dla PRO-1000 (imagePROGRAF ≠ PIXMA); kształt protokołu prawdopodobnie wspólny.
 - **PRO-1000 combo nieopublikowane publicznie** — tylko płatny serwis QY8-13EZ-000 (Service Mode s.397, Cleaning s.458, Error List s.144). Społecznościowe kombinacje PIXMA niezweryfikowane (PRO-1000 nie ma Stop/Reset).
