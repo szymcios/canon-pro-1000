@@ -1,7 +1,7 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1, E1.2, E1.4 i E1.7 (skrypt odczytu bez LLM) wykonane; E1.3 zablokowane (SNMP niedostępny); następne E0.3 (NAS) i E1.5 (wpływ odpytywania)**  
+Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1, E1.2, E1.4 i E1.7 (skrypt odczytu bez LLM) wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 częściowo wykonane (pojedynczy odczyt IPP bez zmiany stanu, brak obiektywnego sygnału czuwania); następne E0.3 (NAS) i domknięcie E1.5**
 Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.4](inventory-e1.md).
 
 ## Cel i aktualny stan
@@ -23,8 +23,8 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 | E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Wykonane (2026-12-22) — pojedynczy pełny Get-Printer-Attributes zwrócił successful-ok; brak zadania druku | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
 | E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zablokowane (2026-12-22) — port SNMP zamknięty/filtrowany; bez zmian konfiguracji | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
 | E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Wykonane (2026-12-22, z zastrzeżeniem) — pełna historia Remote UI (47 wpisów) i eksport Accounting Manager (14 zapisanych zadań, 43 kolumny) przeanalizowane; 14/14 koreluje po +1 h; magazyn aplikacji niekompletny (USB, brak 33 zadań) | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
-| E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Zależne od E1.1–E1.3 | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
-| E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Zależne od E1.1–E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
+| E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Częściowo (2026-12-22) — pojedyncze zapytanie IPP po okresie bezczynności: `successful-ok` w 975 ms, stan `idle`, ostrzeżenia bez zmian, brak nowego zadania; brak dowodu na brak wybudzenia (brak miernika/HA i obserwacji panelu) | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
+| E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Oczekuje na domknięcie E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
 | E1.7 | Lokalny skrypt odczytu wszystkich potwierdzonych źródeł bez LLM (oszczędność tokenów) | Agent lokalny | Wykonane (2026-12-22) — `scripts/read_printer.py` i `tests/test_read_printer.py`; test ręczny na drukarce OK (47 zadań); wyniki lokalnie poza repo | Jedna komenda zapisuje zanonimizowany JSON/CSV; brak setterów; sesja wylogowana; testy przechodzą |
 
 Zadania E1.1–E1.4 początkowo realizować sekwencyjnie na fizycznym urządzeniu; równoległa analiza dokumentacji i kodu jest dopuszczalna bez wysyłania zapytań. Nie uruchamiać jednocześnie kilku kolektorów testowych.

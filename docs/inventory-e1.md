@@ -1,7 +1,7 @@
 # E1 — wstępna inwentaryzacja danych: Remote UI i IPP
 
 Data: 2026-12-22  
-Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.4 wykonane (eksport i korelacja 14/14; magazyn Accounting Manager niekompletny); E1.3 zablokowane (SNMP niedostępny)**  
+Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.4 wykonane (eksport i korelacja 14/14; magazyn Accounting Manager niekompletny); E1.3 zablokowane (SNMP niedostępny); E1.5 częściowo wykonane (pojedynczy odczyt IPP bez zmiany stanu, brak obiektywnego sygnału czuwania)**
 Dokument nadrzędny: [plan projektu](../README.md) · [plan wykonawczy E0–E1](plan-e0-e1.md).
 
 Zakres: wyłącznie odczyt z głównej sieci. Do przeglądu menu i odczytów użyto standardowej sesji Remote UI w trybie użytkownika zarządzającego, bez podawania lub zapisywania haseł; sesja została wylogowana. Nie zmieniano ustawień drukarki, nie wysłano zadania druku ani nie uruchomiono czyszczenia. Surowe odpowiedzi (zawierające adresy, nazwy dokumentów i identyfikatory) pozostały lokalnie poza repozytorium; poniżej wyłącznie zanonimizowane metadane i odczyty.
@@ -194,6 +194,25 @@ Retencja: zaobserwowano 47 wpisów od 01/07/2026 do 24/11/2026; brak dowodu na a
 - Kolumny eksportu Accounting Manager (43): `Cost`, `Printer Name`, `Account ID`, `Document Name`, `Owner`, `Print Job Start Time`, `Print Time`, `Printing Results`, `Media Type`, `Printer Paper Size`, `job_data_size_width`, `job_data_size_height`, `Pages`, `Paper Consumed [square meter]`, `Print Quality`, `Ink Consumption Details(...)` dla 12 kolorów, `Ink Consumed [ml]`, `Paper Cost`, `Total Ink Cost`, `Ink Cost Details(...)` dla 12 kolorów, `Total of Other Costs`. Wartości `Document Name`/`Owner`/`Account ID` z eksportu lokalnego nie są kopiowane do repozytorium.
 - Pełny bieżący CSV z Remote UI (47 zadań) jest dostępny lokalnie z `scripts/read_printer.py` w `local-data/jobs-*.csv`. Do pełnego eksportu z Accounting Manager trzeba w aplikacji ponownie podłączyć/pobrać logi z sieciowej drukarki (poza zakresem tej próby).
 - Koszt tuszu w skrypcie (od 2026-12-22): domyślnie przyjęto **235 zł brutto za 80 ml** (2,9375 zł/ml, jednolicie dla wszystkich kolorów). Skrypt dopisuje do każdego zadania kolumnę `COST_PLN_GROSS` oraz podsumowania `ok_total_cost_pln_gross`, `ok_cost_by_field_pln_gross` i koszt miesięczny. Dla 37 zadań `OK` (27,046 ml) daje to **79,4475 zł brutto** — wyłącznie tusz, bez papieru, energii i kasety MC. Wartości można nadpisać opcjami `--ink-price-gross-pln` i `--ink-tank-ml`.
+
+## E1.5 — ocena wpływu pojedynczego zapytania (wynik częściowy)
+
+Data: 2026-12-22. Zakres: jedno zapytanie `Get-Printer-Attributes` przez `ipptool` (limit czasu 8 s), bez pętli, bez pełnego skryptu historii zadań i bez żadnych operacji zmieniających stan. Zanonimizowany wynik zapisano lokalnie poza repozytorium (`local-data/e1-5-single-read-*.json`).
+
+| Miara | Wynik |
+|---|---|
+| Czas rozpoczęcia (UTC) | 14:16:42 (15:16:42 CET) |
+| Status IPP | `successful-ok` |
+| Czas odpowiedzi | 975 ms |
+| Stan / przyczyny | `idle`; `marker-supply-low-warning`, `marker-waste-almost-full-warning` — bez zmian względem poprzedniego odczytu |
+| Kolejka | `printer-is-accepting-jobs = true`, `queued-job-count = 0` |
+| `printer-up-time` | 14 784 063 s; wzrost o 154 s od poprzedniego odczytu (14 783 909 s) |
+| Czas od poprzedniego pełnego odczytu | 154 s (poprzedni odczyt: 14:14:08 UTC) |
+| Firmware | `3.010` |
+
+Interpretacja: pojedyncze zapytanie nie zmieniło raportowanego stanu IPP ani ostrzeżeń, nie trafiło do kolejki i nie zresetowało licznika `printer-up-time` (wzrost zgodny z czasem zegarowym). **Nie jest to dowód braku wybudzenia urządzenia:** IPP nie udostępnia pola stanu czuwania/uśpienia ani poboru mocy, na hoście nie skonfigurowano miernika energii ani Home Assistant, a agent nie obserwował fizycznie panelu/LED. Dodatkowo od poprzedniego pełnego odczytu (wiele żądań) minęło tylko 154 s, więc nie był to w pełni odizolowany długi okres naturalnego czuwania — mimo że ostatnie zarejestrowane zadanie wydruku pochodzi z 24/11/2026.
+
+Status E1.5: **częściowe**. Do domknięcia potrzebna jest obiektywna obserwacja naturalnego czuwania (panel/LED, dźwięk lub miernik energii/Home Assistant) wokół jednego zapytania, po odpowiednio długim okresie bez odpytywania. Do tego czasu nie uruchamiać cyklicznego odpytywania (A5).
 
 ## Wnioski i ograniczenia
 
