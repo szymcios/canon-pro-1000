@@ -255,6 +255,13 @@ Oficjalnie Canon: „System cleaning consumes a great amount of ink" (bg-045), b
 - **4.000**: OTA od ~2024; brak publicznych notes; część funkcji sieciowych wymaga „4.000 or later" (ART163414); instrukcje LCD dla „4.00 and later" (ART163261); urządzenia raportują 4.000 (SNMP). Panel update ART164218; drukarka 1 GB RAM, weryfikuje obraz FW.
 - palombian: FW update zniósł 30 mm marginesy Fine Art (pk 16743 post 143608) — niezweryfikowane co do wersji.
 
+### 10.6a F7 — endpoint OTA + wersje (subagent F7; raport: `local-data/firmware/versions/report.md`)
+- **Endpoint OTA:** PIXMA `gdlp01.c-wss.com/rmds/ij/ijd/ijdupdate/<USBPID>.xml` (Synacktiv THCon 2021); ten sam CDN `gds/6/…` dla imagePROGRAF (manual PRO-1000 tam). FUT Ver.24.00+ pobiera online; endpoint w binarce. **USB PID PRO-1000 nieustalony z sieci** (PRO-100=04a9:10de, PRO-300=04a9:189f) → ekstrakcja z exe/ioreg (subagent E).
+- **3.020/4.000: brak publicznego pobrania, tylko OTA.** Updater 2.5/2.6 → 3.010.
+- **Zmiany konserwacji (canon.jp changelog, oficjalne):** Ver.2.2 = **optymalizacja tuszu CO w auto konserwacji** (potwierdza trop zużycia); Ver.2.0 = menu wymiany głowicy; Ver.1.0 = metoda kosztów Accounting. 3.010 bez zmian konserwacji. 3.020 security+minor PQ (phone, średnia).
+- ⚠️ **4.000 = przebudowa uwierzytelniania/Remote UI + panel UI** (ART163414/163261/163240: przed 4.000 hasło admina=serial; po — nowe logowanie). Brak dowodów zmiany zużycia tuszu. **RYZYKO: kolektor Remote UI/HTTP może wymagać nowego logowania → testować PRZED upgrade; WSTRZYMAĆ decyzję upgrade.**
+- Historyczne: fw 2.050 ~58 g MC po wymianie/utracie zasilania (Luminous 2017). Diff binarny 2.2 vs 2.5 bezwartościowy (własne kodowanie) — changelog już daje info.
+
 ### 10.7 Trop „Ian" — rozwiązany (potwierdzone, #3)
 Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-1000** (karta arcade Sega Model 3), „Ian" = **Ian Curtis (dukeeeey)**, współautor Supermodel (PR trzy/Supermodel #343, `Src/Pro1000/Pro1000.cpp`). Wpis awesome-REA „canon-pro-1000-firmware-emulation" cytujący ten tweet jako drukarkę Canon jest **błędnie osadzonym duplikatem/konflacją**. **Brak dowodów na RE Canon PRO-1000 przez „Iana"**; nisza imagePROGRAF-RE publicznie pusta (#1: zero projektów w awesome-reverse-engineered).
 
