@@ -155,6 +155,6 @@ Canon dokumentuje Wi-Fi wyłącznie w paśmie 2,4 GHz (802.11b/g/n), WPA2-PSK/AE
 
 Dalsza diagnostyka: gdy SSID jest widoczny, sprawdzić przede wszystkim WPA2-only zamiast trybu mieszanego WPA2/WPA3 oraz PMF opcjonalne (Capable), a nie wymagane (Required). Preferować dodatkowy niezablokowany SSID z silnym hasłem i AES, bez zmiany głównej sieci. Tryb gościnny ograniczony do internetu nie nadaje się do lokalnego kolektora. Jeżeli problem utrzymuje się, sprawdzić zgodność 802.11b/g/n oraz logi uwierzytelnienia i DHCP routera. Parametry konkretnej sieci pozostają prywatne.
 
-Stan: przyczyna problemu z połączeniem nieustalona; brak pomiarów, żadnej zmiany konfiguracji urządzenia przez agenta.
+Stan (2026-12-22): właściciel zgłasza prawdopodobne nawiązanie połączenia Wi-Fi. Niepotwierdzony jeszcze dostęp do Remote UI z głównej sieci ani z hosta kolektora. Przyczyna pierwotnego problemu pozostaje nieustalona; agent nie zmieniał konfiguracji urządzenia. Następny krok: odczyt stanu połączenia i IPv4 z LCD, następnie pojedyncze wejście na Remote UI z lokalnej sieci bez wykonywania funkcji konserwacyjnych. Dopiero po potwierdzeniu dostępności przejść do inwentaryzacji danych i odczytowych testów E1.
 
 **Stan faktyczny:** wykonano wstępne badanie publicznych źródeł. Nie nawiązano aktywnego połączenia z drukarką, nie odczytano jej firmware ani nie wykonano eksperymentów fizycznych. Podane wartości i progi służą do formułowania hipotez.
