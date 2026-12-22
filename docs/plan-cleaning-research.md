@@ -220,6 +220,14 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 - **GO warunkowe: codebook złamany; pełny obraz ~145 MB wymaga warstwy LZ/delta** (ciało entropia ~6.3, skompresowane).
 - Następny krok: dekodowanie strumienia do nibli + atak LZ (tokeny 6-B body dup-zona, deskryptor „15 f0 <t> <sig>" w M, pola b5/b6/b7 head 165 distinct = słownik offset/długość?, adler32 per segment 768 B/strona 0x1000). **Subagent LZ (mocniejszy model) w toku.**
 
+### 10.3d LZ/delta — częściowy postęp (subagent LZ qwen4-max; `local-data/firmware/lz/report.md`)
+- **Codebook+framing potwierdzony numerycznie; head → ARM bootstrap** (17,7 KB, 1109 rekordów adres=index×16, 0 rozbieżności, cond-E LE 0.611; e59f0408 LDR/MSR cpsr/MOV sp/MRC SCTLR). `head_image.bin`+.asm.
+- **Korekta:** head superramka [5B hdr 15 f0 06 addr16][16B payload][3B tail]; payload=M[5:8]+D1[0:8]+D2[0:5] (LE ARM); b5/b6/b7 = pierwsze 3 B payloadu (kod ARM), NIE słownik offset/długość (odrzucone).
+- **Segmentacja:** M bytes4–7=15 seg_type seg_param counter; segment≈4096 superramek=64 KB; byte7 licznik podbloku, 1 tick=16 superramek=256 B. Ciało skompresowane (entropia early/control 7.96, dup 5.02, late 1.69).
+- **PIXMA LZ-nibble ODRZUCONY numerycznie** (dist≫produced). Dup-zona=akumulatory/delta (D1 byte1+=0x7c/superramkę, D2=D1+0x3e, M byte1 countdown Bresenham) — strumień bitowy/delta z licznikiem pozycji, nie klasyczny back-ref LZ.
+- **Pełny obraz NIE złożony; tabele konserwacji niedostępne** (w skompresowanym ciele).
+- 🔥 **Najsilniejszy trop: dekompresor w head ARM bootstrap** (zdekodowany). `arm_disasm.py` (ARMv7 LE, COND naprawiony). Kontynuacja: disasembluj head → pętla dekompresji → format tokenu → dekoder Canon LZ/delta → ciało segment po segmencie → obraz + walidacja (cond-E/magics/entropia/MD5). **Subagent LZ kontynuacja (qwen4-max) w toku.**
+
 ### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
 - **Wejście = sekwencja przycisków panelu, NIE komenda USB** (lekcja G6020). Po wejściu USB re-enumeruje (normal PID → service PID); transport = **vendor control EP0 `0x41`/`0xC1`, ramka `[cmd][arg_hi][arg_lo][payload]` VERBATIM**; sesja z keyword; **commit liczników EEPROM przy czystym wyłączeniu przyciskiem Power** („accepted ≠ committed"). Konkretne bajty/PID/SR5 trzeba wywieść dla PRO-1000 (imagePROGRAF ≠ PIXMA); kształt protokołu prawdopodobnie wspólny.
 - **PRO-1000 combo nieopublikowane publicznie** — tylko płatny serwis QY8-13EZ-000 (Service Mode s.397, Cleaning s.458, Error List s.144). Społecznościowe kombinacje PIXMA niezweryfikowane (PRO-1000 nie ma Stop/Reset).
@@ -314,6 +322,13 @@ Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-10
 - Kalibracja g↔ml↔% przy naturalnych ważeniach (MC Δmasa = dolne ograniczenie przez odparowanie; marker 10%≠masa). Shelly ∫P vs aenergy. Halt: błędy głowicy↑/degradacja dysz/MC>2× predykcji. Zero wymuszania.
 - E4: Faza 0 (24–48 h stabilność 1–5 s, baseline idle floor/p95/σ), Faza 1 (14–30 dni pasywnie); metryki ml/ft² (ref społ. 1,85), zł (2,9375 zł/ml), Wh/d; H-PWR 3 stany tylko naturalne; FW 3.010 stały (4.000 wstrzymany).
 - Otwarte: rzeczywiste czasy/poziomy burstów PRO-1000 (brak danych → HIP), „specified dots" ukryty, cena kWh/MC, kadencja A5, dokładność Shelly przy małych mocach.
+
+### 10.11 Adapter live E4 — prototyp (subagent I; `local-data/e4-adapter/`)
+- `adapter.py`: ShellyReadClient (stdlib urllib GET, allowlista `Get*`), IppReadClient (RFC 8010, bez ipptool), EventStore (append-only, idempotencja, konflikt, odzysk urwanej linii, rotacja/retencja, atomowy summary.json), CLI `--dry-run`/`--fixtures`. **56 testów offline OK** (zero gniazd; blokada Switch.Set/On/Off/PM1.SetConfig/ResetCounters/Reboot; AST allowlist; redakcja hosta/IP; null≠zero; luki wyłączone z całki).
+- Shelly Plug PM Gen3 = **S3PL-30116EU**, komponent **PM1** (brak Switch); `GET /rpc/PM1.GetStatus?id=0` → apower[W]/voltage/current/aenergy.total[Wh]/by_minute[mWh]/minute_ts; próbkowanie 1–5 s (domyślnie 2 s); webhook apower_change próg „≥1W i 5%".
+- IPP: tagi RFC 8010 zweryfikowane co do bajta, operacja 0x000B, allowlista 21 atrybutów, identyfikatory odrzucane przed zapisem.
+- **Test krzyżowy z `scripts/collector.py`: load_events OK** (koperta/event_id zgodne, energy_total_wh, latest_snapshot firmware 3.010).
+- Status: prototyp gotowy do integracji **PO REVIEW** (allowlista + kształt zdarzeń) → integracja collector.append_events → Faza 0 na żywym Shelly **bez sterowania przekaźnikiem** (pomiar realnego interwału apower, NTP minute_ts, Digest-auth?). A5 nieuruchomione (decyzja właściciela); Remote UI/ipps poza adapterem.
 
 ## Źródła
 
