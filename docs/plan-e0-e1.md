@@ -131,4 +131,17 @@ Zadania (status: do zaplanowania po zakończeniu E1; szczegóły techniczne usta
 
 Kryterium ukończenia całego bloku: jeden zestaw skryptów CLI odczytujących wszystkie potwierdzone źródła bez udziału LLM, z testami, logami, redakcją danych wrażliwych i udokumentowanym sposobem uruchamiania.
 
-Realizacja (2026-12-22): dodano `scripts/read_printer.py` (Python 3, biblioteka standardowa + systemowy `ipptool`) oraz testy `tests/test_read_printer.py` (8 testów, wszystkie przechodzą). Skrypt czyta IPP `Get-Printer-Attributes` oraz wyłącznie gettery Remote UI (`GETINFO=0`), pobiera wszystkie strony historii zadań, redaguje identyfikatory, pomija `DOC`/`USER`, wylogowuje sesję i zapisuje `local-data/readout-*.json` oraz `local-data/jobs-*.csv` (katalog `local-data/` jest w `.gitignore`). Domyślnie dolicza koszt tuszu brutto 235 zł / 80 ml = 2,9375 zł/ml do każdego zadania (`COST_PLN_GROSS`) i podsumowań; dla 37 zadań `OK` (27,046 ml) to 79,4475 zł brutto (tylko tusz). Test ręczny na drukarce: `rc=0`, 47 zadań, 37 `OK` / 10 `CANCEL`, 27,046 ml, 79,4475 zł brutto. Uruchomienie: `python3 scripts/read_printer.py --host <adres-drukarki>` (opcje `--ink-price-gross-pln`, `--ink-tank-ml`). A1–A4 i A6 są zrealizowane; A5 (cykliczne uruchamianie) pozostaje do decyzji po E1.5.
+Realizacja (2026-12-22): dodano `scripts/read_printer.py` (Python 3, biblioteka standardowa + systemowy `ipptool`) oraz testy `tests/test_read_printer.py` (8 testów, wszystkie przechodzą). Skrypt czyta IPP `Get-Printer-Attributes` oraz wyłącznie gettery Remote UI (`GETINFO=0`), pobiera wszystkie strony historii zadań, redaguje identyfikatory, pomija `DOC`/`USER`, wylogowuje sesję i zapisuje `local-data/readout-*.json` oraz `local-data/jobs-*.csv` (katalog `local-data/` jest w `.gitignore`). Domyślnie dolicza koszt tuszu brutto 235 zł / 80 ml = 2,9375 zł/ml do każdego zadania (`COST_PLN_GROSS`) i podsumowań; dla 37 zadań `OK` (27,046 ml) to 79,4475 zł brutto (tylko tusz). Test ręczny na drukarce: `rc=0`, 47 zadań, 37 `OK` / 10 `CANCEL`, 27,046 ml, 79,4475 zł brutto. Uruchomienie: `python3 scripts/read_printer.py --host <adres-drukarki>` (opcje `--ink-price-gross-pln`, `--ink-tank-ml`). A1–A4 i A6 mają implementację prototypową; niezależny audyt ujawnił braki realizacji kryteriów jakości i redakcji. A5 (cykliczne uruchamianie) pozostaje do decyzji po E1.5 i poprawkach A7–A9.
+
+## Aktualizacja po niezależnym audycie
+
+Szczegóły: [audyt E0–E1 z 2026-12-22](audit-e0-e1-2026-12-22.md). Dodatkowe zadania przed uruchomieniem kolektora:
+
+| ID | Zadanie | Status |
+|---|---|---|
+| E0.6 | Zebrać stan początkowy, wymiany wkładów i MC-20 oraz ustalić kompletność historii do hipotetycznego bilansu historycznego | Do wykonania; dane od właściciela |
+| A7 | Poprawić brak danych vs zero, kompletność historii i deduplikację; dodać testy przypadków brzegowych | Do wykonania |
+| A8 | Wymusić allowlistę pól i parametrów read-only, zabezpieczyć TLS i redakcję błędów; rozszerzyć testy | Do wykonania |
+| A9 | Rozdzielić lekki odczyt stanu od pełnej historii, dodać tryb bez sieci i testy awarii; zweryfikować zależności NAS | Do wykonania |
+
+Preferowany następny krok: E0.3/E0.4/E0.6 oraz A7–A9 offline. E1.5 dopiero po uzgodnieniu bezpiecznych prób i sposobu pomiaru, E1.6 po E1.5. Nie blokować prac z powodu niedostępnego SNMP; nie uruchamiać A5 przed spełnieniem bramek. Miarą sukcesu jest wiarygodny bilans i nienaruszona jakość druku, nie tylko odczyt stanów tuszu.
