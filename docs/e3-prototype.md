@@ -1,7 +1,7 @@
 # E3 — lokalny prototyp kolektora i pomiaru energii (offline)
 
 Data: 2026-12-22<br>
-Status: **prototyp offline wykonany** — testy na danych symulowanych, odporność na błędy i utratę zasilania, wyłącznie odczyt; bez sieci, bez miernika fizycznego i bez cyklicznego odpytywania (A5 wstrzymane).
+Status: **prototyp offline wykonany** — testy na danych symulowanych, odporność na błędy i utratę zasilania, wyłącznie odczyt; bez sieci, bez podłączonego miernika fizycznego i bez cyklicznego odpytywania (A5 nieuruchomione).
 
 Dokument nadrzędny: [plan projektu](../README.md) · [plan E0–E1](plan-e0-e1.md) · [inwentaryzacja E1.1–E1.6](inventory-e1.md).
 
@@ -84,12 +84,12 @@ Wynik smoke-testu na fiksturze: `Tryb: dry-run`, 2 przygotowane zdarzenia, snaps
 
 ## Ograniczenia i czego E3 nie obejmuje
 
-- Prototyp nie wykonuje żadnych zapytań sieciowych; rzeczywisty odczyt nadal realizuje `scripts/read_printer.py`. Podłączenie adaptera live do kolektora i decyzja o cyklicznym uruchomieniu (A5) są osobne — A5 wstrzymane do domknięcia E1.5.
-- Brak rzeczywistego miernika energii/Home Assistant; pomiar energii jest wyłącznie na danych symulowanych. Wymagania sprzętowe zapisano w E1.5.
+- Prototyp nie wykonuje żadnych zapytań sieciowych; rzeczywisty odczyt nadal realizuje `scripts/read_printer.py`. Podłączenie adaptera live do kolektora i decyzja o cyklicznym uruchomieniu (A5) są osobne — E1.5 wykonane, ale A5 nieuruchomione: wymaga decyzji właściciela i wykonania poprawek A7–A9 z audytu.
+- Miernik Shelly Plug PM Gen3 został zakupiony (2026-12-22), ale nie jest jeszcze zainstalowany ani zintegrowany z prototypem; pomiar energii w E3 jest wyłącznie na danych symulowanych. Wymogi i protokół weryfikacji: [badanie miernika](research-e3-power-meter.md) oraz E1.5 w inwentaryzacji.
 - Przechowywanie to lokalny JSONL + JSON; brak retencji, rotacji i szyfrowania — do ustalenia przed E4. Uprawnienia `0600` dotyczą nowo tworzonego logu; katalog zależy od systemu.
 - Brak klasyfikacji czyszczeń i brak automatycznego generowania rekomendacji wydruków — to E5/E7, nie E3.
 - Brak testu na fizycznym braku zasilania urządzenia; symulowano uszkodzenie pliku i awarię zapisu podsumowania.
 
 ## Następny krok
 
-E3 w zakresie prototypu offline jest zamknięte. Następne kroki: decyzja o mierniku energii (wymagania z E1.5), którego zakup pozwoli domknąć E1.5, a następnie przygotowanie E4 (baseline 14–30 dni) z użyciem potwierdzonego zestawu źródeł i bez wymuszania zdarzeń na drukarce.
+E3 w zakresie prototypu offline jest zamknięte; E1.5 wykonane przez obserwację pojedynczego zapytania. Następne kroki: poprawki A7–A9 z audytu oraz E0.4/E0.6; po instalacji Shelly Plug PM Gen3 — sprawdzenie lokalnego odczytu i stabilności pomiaru (wyłącznie monitorowanie, bez sterowania przekaźnikiem), następnie przygotowanie E4 (baseline 14–30 dni) bez wymuszania zdarzeń na drukarce.

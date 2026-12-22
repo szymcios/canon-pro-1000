@@ -1,7 +1,7 @@
 # E1 — wstępna inwentaryzacja danych: Remote UI i IPP
 
 Data: 2026-12-22  
-Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.4 wykonane (eksport i korelacja 14/14; magazyn Accounting Manager niekompletny); E1.3 zablokowane (SNMP niedostępny); E1.5 częściowo wykonane (pojedynczy odczyt IPP bez zmiany stanu, brak obiektywnego sygnału czuwania)**
+Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.4 wykonane (eksport i korelacja 14/14; magazyn Accounting Manager niekompletny); E1.3 zablokowane (SNMP niedostępny); E1.5 wykonane (obserwacja właściciela: pojedyncze zapytanie IPP nie wybudziło ekranu ani dźwięku); E1.6 wykonane**
 Dokument nadrzędny: [plan projektu](../README.md) · [plan wykonawczy E0–E1](plan-e0-e1.md).
 
 Zakres: wyłącznie odczyt z głównej sieci. Do przeglądu menu i odczytów użyto standardowej sesji Remote UI w trybie użytkownika zarządzającego, bez podawania lub zapisywania haseł; sesja została wylogowana. Nie zmieniano ustawień drukarki, nie wysłano zadania druku ani nie uruchomiono czyszczenia. Surowe odpowiedzi (zawierające adresy, nazwy dokumentów i identyfikatory) pozostały lokalnie poza repozytorium; poniżej wyłącznie zanonimizowane metadane i odczyty.
@@ -195,7 +195,7 @@ Retencja: zaobserwowano 47 wpisów od 01/07/2026 do 24/11/2026; brak dowodu na a
 - Pełny bieżący CSV z Remote UI (47 zadań) jest dostępny lokalnie z `scripts/read_printer.py` w `local-data/jobs-*.csv`. Do pełnego eksportu z Accounting Manager trzeba w aplikacji ponownie podłączyć/pobrać logi z sieciowej drukarki (poza zakresem tej próby).
 - Koszt tuszu w skrypcie (od 2026-12-22): domyślnie przyjęto **235 zł brutto za 80 ml** (2,9375 zł/ml, jednolicie dla wszystkich kolorów). Skrypt dopisuje do każdego zadania kolumnę `COST_PLN_GROSS` oraz podsumowania `ok_total_cost_pln_gross`, `ok_cost_by_field_pln_gross` i koszt miesięczny. Dla 37 zadań `OK` (27,046 ml) daje to **79,4475 zł brutto** — wyłącznie tusz, bez papieru, energii i kasety MC. Wartości można nadpisać opcjami `--ink-price-gross-pln` i `--ink-tank-ml`.
 
-## E1.5 — ocena wpływu pojedynczego zapytania (wynik częściowy)
+## E1.5 — ocena wpływu pojedynczego zapytania (wykonane)
 
 Data: 2026-12-22. Zakres: jedno zapytanie `Get-Printer-Attributes` przez `ipptool` (limit czasu 8 s), bez pętli, bez pełnego skryptu historii zadań i bez żadnych operacji zmieniających stan. Zanonimizowany wynik zapisano lokalnie poza repozytorium (`local-data/e1-5-single-read-*.json`).
 
@@ -212,24 +212,42 @@ Data: 2026-12-22. Zakres: jedno zapytanie `Get-Printer-Attributes` przez `ipptoo
 
 Interpretacja: pojedyncze zapytanie nie zmieniło raportowanego stanu IPP ani ostrzeżeń, nie trafiło do kolejki i nie zresetowało licznika `printer-up-time` (wzrost zgodny z czasem zegarowym). **Nie jest to dowód braku wybudzenia urządzenia:** IPP nie udostępnia pola stanu czuwania/uśpienia ani poboru mocy, na hoście nie skonfigurowano miernika energii ani Home Assistant, a agent nie obserwował fizycznie panelu/LED. Dodatkowo od poprzedniego pełnego odczytu (wiele żądań) minęło tylko 154 s, więc nie był to w pełni odizolowany długi okres naturalnego czuwania — mimo że ostatnie zarejestrowane zadanie wydruku pochodzi z 24/11/2026.
 
-Status E1.5: **częściowe**. Do domknięcia potrzebna jest obiektywna obserwacja naturalnego czuwania (panel/LED, dźwięk lub miernik energii/Home Assistant) wokół jednego zapytania, po odpowiednio długim okresie bez odpytywania. Do tego czasu nie uruchamiać cyklicznego odpytywania (A5).
+Status po pierwszym odczycie bez obserwacji (15:16:42 CET): **częściowy** — brakowało obiektywnego sygnału czuwania. Poniższy test z obserwacją właściciela domyka E1.5.
 
-Zapis stanu i decyzji (2026-12-22): właściciel potwierdził, że obecnie nie posiada miernika energii ani Home Assistant; dopuszcza zakup elementu pomiarowego w przyszłości. Pasywne sprawdzenie mDNS nie wykryło HA ani typowych urządzeń pomiarowych/automacji (`_home-assistant`, `_shelly`, `_esphomelib`, `_tasmota`, `_z2m-web` — 0 trafień); na NAS działają kontenery Immich, bez HA/miernika. E1.5 pozostaje otwarte jako częściowe; nie wykonano kolejnych zapytań do drukarki. A5 (cykliczne uruchamianie) pozostaje wstrzymane do czasu udostępnienia miernika i ponowienia testu naturalnego czuwania z jednym zapytaniem. Wymagania dla przyszłego miernika (bez wyboru modelu): lokalny odczyt (API/MQTT/HA), próbkowanie 1–5 s, pomiar mocy i energii, brak konieczności chmury oraz brak sterowania przekaźnikiem — nie sterujemy zasilaniem drukarki.
+### Obserwacja naturalnego czuwania przy pojedynczym zapytaniu (2026-12-22, 15:46:33 CET)
+
+Protokół z obopólnym potwierdzeniem gotowości: właściciel potwierdził gotowość i był przy drukarce w naturalnym czuwaniu; po sygnale START odczekano 75 s bez żadnych zapytań; o 15:46:33 CET wysłano z NAS dokładnie jedno zapytanie IPP `Get-Printer-Attributes` (bez pętli, bez Remote UI, bez zadania druku); właściciel obserwował panel/LED i dźwięk przez ok. 20 s.
+
+| Miara | Wynik |
+|---|---|
+| Czas zapytania (UTC) | 14:46:33 (15:46:33 CET) |
+| Liczba zapytań | 1 |
+| Status IPP / HTTP | `successful-ok` / HTTP 200 |
+| Czas odpowiedzi | 284 ms |
+| Stan / przyczyny | `idle` (enum 3); `marker-supply-low-warning` |
+| Kolejka | `queued-job-count = 0` |
+| `printer-up-time` | 14 785 854 s |
+| Firmware | `3.010` |
+| Obserwacja właściciela | ekran się nie załączył; drukarka nie wydała żadnych dźwięków |
+
+Wniosek: pojedyncze zapytanie odczytowe IPP w naturalnym czuwaniu nie spowodowało zaobserwowanego wybudzenia ekranu ani pracy słyszalnej. **E1.5 wykonane** w zakresie obserwacji wzrokowej i słuchowej. Ograniczenie: nie mierzono wtedy poboru mocy (miernik nie był jeszcze zainstalowany); ewentualna weryfikacja energetyczna po instalacji Shelly w E4, bez wymuszania cykli drukarki. A5 (cykliczne uruchamianie) nadal **nieuruchomione** — wymaga osobnej decyzji właściciela oraz wykonania poprawek A7–A9 z audytu; E1.5 nie jest automatyczną zgodą na cykliczny polling.
+
+Zapis stanu i decyzji (2026-12-22): podczas wcześniejszej próby właściciel nie posiadał miernika energii ani Home Assistant; pasywne sprawdzenie mDNS nie wykryło HA ani typowych urządzeń pomiarowych/automacji (`_home-assistant`, `_shelly`, `_esphomelib`, `_tasmota`, `_z2m-web` — 0 trafień); na NAS działają kontenery Immich, bez HA/miernika. Następnie właściciel zakupił **Shelly Plug PM Gen3** (opis: inteligentne gniazdko pomiaru energii, Matter, Wi-Fi, 16A, 3680W). Status sprzętu: posiadany, jeszcze nieinstalowany i nieskonfigurowany; przed użyciem potwierdzić dokładny wariant i brak/ochronę funkcji przekaźnika. Zgodnie z zasadami projektu miernik służy wyłącznie do monitorowania (pomiar napięcia/mocy/energii), bez sterowania przekaźnikiem ani odcinania zasilania; wymagany lokalny odczyt, próbkowanie 1–5 s, bez konieczności chmury.
 
 ## E1.6 — macierz dostępności danych i rekomendacja minimalnego zestawu źródeł
 
-Data: 2026-12-22. Podstawa: E1.1–E1.5, E0.3 i skrypt E1.7. Status E1: E1.1, E1.2, E1.4, E1.6 i E1.7 wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 częściowe (brak miernika/HA; A5 wstrzymane).
+Data: 2026-12-22. Podstawa: E1.1–E1.5, E0.3 i skrypt E1.7. Status E1: E1.1, E1.2, E1.4, E1.5, E1.6 i E1.7 wykonane; E1.3 zablokowane (SNMP niedostępny); A5 nieuruchomione (wymaga decyzji właściciela i A7–A9).
 
 | Obszar danych | Źródło | Dostępność | Ograniczenia | Rola w E3–E4 |
 |---|---|---|---|---|
-| Stan urządzenia, przyczyny, kolejka, firmware, `printer-up-time` | IPP `Get-Printer-Attributes` | Dostępne; czas odpowiedzi 0,37–0,98 s z NAS/Maca | Brak pola stanu czuwania/uśpienia i czasu zmiany stanu; wpływ pojedynczego zapytania na czuwanie nieweryfikowalny bez miernika (E1.5) | Podstawowy sygnał statusu i zdrowia |
+| Stan urządzenia, przyczyny, kolejka, firmware, `printer-up-time` | IPP `Get-Printer-Attributes` | Dostępne; czas odpowiedzi 0,37–0,98 s z NAS/Maca | Brak pola stanu czuwania/uśpienia i czasu zmiany stanu; pojedyncze zapytanie bez zaobserwowanego wybudzenia ekranu/dźwięku (E1.5), bez pomiaru mocy w tym teście | Podstawowy sygnał statusu i zdrowia |
 | 12 tuszy + MC | IPP i Remote UI (`prninfo_data.cgi`) | Dostępne, wartości spójne między źródłami | Poziomy zgrubne (klasy 10%), MC w skali 0–80 (80 = ostrzeżenie o zapełnieniu), to nie ml; brak licznika czyszczeń | Trend i alerty, walidacja krzyżowa IPP ↔ Remote UI |
 | Ustawienia urządzenia (power save, silent, agitation, dry level) | Remote UI gettery `ut_data.cgi`, `machininfo_data.cgi` | Odczytane jednorazowo | Znaczenie kodów niepotwierdzone; `POWER_SAVE_*` to ustawienia, nie bieżący stan czuwania; wyłącznie odczyt | Snapshot konfiguracji bazowej |
 | Historia zadań: czasy, status, media, rozmiar, `TOTAL_INK`, 12 kolorów, `USED_AREA` | Remote UI `job_log_data.cgi` przez `scripts/read_printer.py` | Pełny odczyt: 47 wpisów (37 OK, 10 CANCEL) | Retencja nieznana; estymaty tuszu wg Canona ±15% i bez odprowadzeń przy czyszczeniu; anulowane mają `TOTAL_INK = 0`, ale niezerowe `USED_AREA`; `DOC`/`USER` redagowane | Główne źródło korelacji zużycia z zadaniami i wykrywania przerw |
 | Eksport Accounting Manager | Aplikacja lokalna (GUI) | 14/47 wpisów, 43 kolumny; 14/14 koreluje z Remote UI po +1 h | Ręczny eksport, magazyn USB nieaktualny (brak 33 zadań); wymaga ponownego pobrania logów z sieci w aplikacji | Opcjonalna weryfikacja ręczna; nie zależność kolektora |
 | SNMP Printer-MIB | Port 161 | Niedostępny (zamknięty/filtrowany) | Brak zmian konfiguracji w E0–E1 | Wykluczony z minimalnego zestawu |
 | Liczniki czyszczeń i historia konserwacji | IPP / Remote UI | Niedostępne | Brak jawnego licznika; nie wnioskować z szumu ani samych poziomów tuszu | Poza minimalnym zestawem; ewentualne hipotezy w E5 |
-| Pobór mocy / energia | Lokalny miernik | Brak obecnie; właściciel może dokupić w przyszłości | Brak HA/miernika w sieci; wymagany lokalny odczyt, próbkowanie 1–5 s, bez sterowania przekaźnikiem | Warunek domknięcia E1.5, pełnego kosztu w E4 i ewentualnej sygnatury czyszczenia |
+| Pobór mocy / energia | Lokalny miernik: Shelly Plug PM Gen3 (zakupiony 2026-12-22) | Sprzęt posiadany; jeszcze nieinstalowany i nieskonfigurowany | Potwierdzić wariant/ochronę przekaźnika; lokalny odczyt (RPC/MQTT), próbkowanie 1–5 s, tylko monitorowanie bez sterowania przekaźnikiem; [badanie miernika](research-e3-power-meter.md) | Pomiar energii w E4, weryfikacja wpływu odpytywania i ewentualna sygnatura czyszczenia |
 | Temperatura i wilgotność | Home Assistant / czujniki | Brak HA obecnie | Nieobecne; nie blokuje prototypu E3 na danych symulowanych | Opcjonalne w E4 po dostarczeniu źródła |
 | Stan czuwania / panel / LED | Obserwacja fizyczna właściciela | Tylko ręczna | Nieudostępniane przez IPP/Remote UI | Jednorazowa weryfikacja E1.5 |
 | `ut_get_use_record` (liczniki stron/kopii) | Remote UI | Odczytane, ale niespójne (`PRODUCT_TOTAL = 0`, wartości rzędu 10^9) | Nie traktować jako wiarygodnych liczników stron | Wykluczone |
@@ -238,9 +256,9 @@ Data: 2026-12-22. Podstawa: E1.1–E1.5, E0.3 i skrypt E1.7. Status E1: E1.1, E1
 
 1. **Rdzeń kolektora:** deterministyczny skrypt Python 3 (biblioteka standardowa) na NAS, bez LLM w pętli: pojedyncze IPP `Get-Printer-Attributes` + gettery Remote UI `GETINFO=0` + stronicowana historia `job_log_data.cgi` — zgodnie z `scripts/read_printer.py`. NAS ma `python3` i `curl`, brak `ipptool` nie blokuje IPP (własny request IPP z biblioteki standardowej). Tylko operacje odczytowe; sesja Remote UI wylogowywana; identyfikatory redagowane; surowe dane wyłącznie lokalnie poza repozytorium.
 2. **Magazyn i format:** w E3 wybrać prosty lokalny format append-only (JSONL/CSV lub lokalne SQLite) po ustaleniu wymagań; bez zewnętrznej bazy i chmury. Brak danych zapisywać jako brak/null, nie zero.
-3. **Częstotliwość:** jednorazowe ręczne uruchomienie jest potwierdzone. E3 najpierw na danych symulowanych/zarejestrowanych i w trybie dry-run; **A5 (cykliczny odczyt) pozostaje wstrzymane** do domknięcia E1.5 i osobnej decyzji właściciela. Po zakupie miernika wykonać test naturalnego czuwania i pojedynczego zapytania, dopiero potem rozważyć małą częstotliwość odpytywania.
+3. **Częstotliwość:** jednorazowe ręczne uruchomienie jest potwierdzone; E1.5 wykonane przez obserwację pojedynczego zapytania. E3 najpierw na danych symulowanych/zarejestrowanych i w trybie dry-run; **A5 (cykliczny odczyt) pozostaje nieuruchomione** do osobnej decyzji właściciela i wykonania poprawek A7–A9. Po instalacji Shelly sprawdzić stabilność odczytu lokalnego (też bez wymuszania cykli drukarki), dopiero potem rozważyć małą częstotliwość odpytywania.
 4. **Klasyfikacja zdarzeń:** wychodzić od historii zadań (czasy, status, zużycie, przerwy) i zmian markerów; czyszczenia oznaczać jako kandydatów/hipotezy, a nie potwierdzone zdarzenia, dopóki nie będzie sygnatury (np. z energii). Utrzymywać niepewność i liczbę próbek.
-5. **Opcjonalnie poza rdzeniem:** ręczny eksport Accounting Manager do kontroli krzyżowej; miernik energii i Home Assistant po zakupie/udostępnieniu. SNMP, liczniki czyszczeń i `ut_get_use_record` wykluczone z minimalnego zestawu.
+5. **Opcjonalnie poza rdzeniem:** ręczny eksport Accounting Manager do kontroli krzyżowej; miernik energii Shelly (zakupiony, do instalacji/konfiguracji) i Home Assistant po udostępnieniu. SNMP, liczniki czyszczeń i `ut_get_use_record` wykluczone z minimalnego zestawu.
 6. **Prywatność:** do repozytorium trafiają kod, testy i zanonimizowane podsumowania; bez adresów IP/MAC, numerów seryjnych, nazw dokumentów i użytkowników.
 7. **E4:** baseline 14–30 dni naturalnego użytkowania dopiero po testach prototypu E3 i decyzji o uruchomieniu zbierania; bez wymuszania przerw, wydruków ani czyszczeń, z dostępnymi źródłami (energia/temperatura dopiero po dostarczeniu).
 
@@ -251,4 +269,4 @@ Data: 2026-12-22. Podstawa: E1.1–E1.5, E0.3 i skrypt E1.7. Status E1: E1.1, E1
 - `printer-state-reasons` oraz `marker-levels` są spójne między IPP i publicznym Remote UI — dobra podstawa do prostej walidacji krzyżowej.
 - Brak SNMP (port 161 zamknięty/filtrowany) i brak liczników konserwacji w IPP oznacza, że do wykrywania czyszczeń nie wystarczy polling IPP; trzeba zaprojektować E1.4/E1.5 wokół Remote UI po zalogowaniu, Accounting Managera i lokalnej obserwacji.
 - E1.4: historia Remote UI zawiera 47 wpisów (37 OK, 10 CANCEL) z pełnym rozbiciem na kolory; anulowane wpisy mają `TOTAL_INK = 0`, ale niezerowe `USED_AREA`. Accounting Manager wyeksportował 14 zadań (7 Complete, 7 Canceled), z których 14/14 koreluje z Remote UI po korekcie +1 h; magazyn aplikacji jest niekompletny (USB, brak 33 zadań).
-- Odczyt wykonano jednorazowo; wpływ pojedynczego zapytania na stan czuwania i ewentualne wybudzenie drukarki wymaga osobnej obserwacji (E1.5).
+- E1.5 wykonane: pojedyncze zapytanie IPP w naturalnym czuwaniu nie zaobserwowało wybudzenia ekranu ani dźwięku; nie było wtedy pomiaru mocy (Shelly zakupiony później, jeszcze nieinstalowany).
