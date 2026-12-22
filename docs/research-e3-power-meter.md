@@ -33,6 +33,15 @@ Canon wyraźnie zaleca pozostawienie włożonego zbiornika do następnej wymiany
 - Zalecana rozdzielczość wagi 0,1 g; weryfikować powtarzalność. Pole: data, kolor, typ/partia, masa g, opakowanie tak/nie, stan wskaźników, warunki pomiaru. Nie porównywać mas z opakowaniem i bez. Różnice egzemplarzy oraz gęstość atramentów ograniczają konwersję g na ml; wynik pierwszej wymiany obejmuje również napełnienie początkowe układu, a nie wyłącznie druk i konserwację.
 - MC-20 ważyć nową i zużytą przy normalnej wymianie; parowanie i różnica masy obudów ograniczają interpretację. Wartości procentowe nie są skalą liniową ml.
 
+### Uzupełnienie: niezależne obserwacje wyjmowania/wymiany PFI-1000
+
+- [DivinePictures](https://divinepictures.eu/2020/10/06/canon-imageprograf-pro-1000-maintenance-ink-wastage/): na firmware 2.040 autor mierzył przede wszystkim masę MC-20; przy dwóch wymianach zbiorników atramentu nie zaobserwował dodatkowego odpadu. W późniejszej obserwacji po czterech wydrukach A3 i wymianie GY w trakcie serii, z długim mieszaniem, odnotował ok. 5 g odpadu, lecz nie wyodrębnił przyczyny. Brak odpadu w dwóch przypadkach nie potwierdza braku poboru atramentu do układu ani bezpieczeństwa ponownego montażu tego samego zbiornika.
+- [Chanmasa Studio](https://www.chanmasa-studio.com/canon_pro1000_1/): ważenie 12 zbiorników przed pierwszą konfiguracją i po niej, firmware 3.020; nie opisano problemów z ponownym montażem ani osobnego pomiaru odpadu wywołanego przez sam demontaż.
+- [Precision Colors](https://www.precisioncolors.com/Pro-1000-FAQ.html): opis okresowego ważenia zbiorników w kontekście napełnianych wkładów, nie jest to potwierdzenie producenta ani kontrolowany test bezpieczeństwa oryginalnych wkładów.
+- [Luminous Landscape](https://forum.luminous-landscape.com/index.php?topic=115399.0): uczestnik opisuje badanie z ważeniem zbiorników i MC-20 dla serii wydruków oraz korelacją z księgowaniem Canon; wyraźnie zaznacza niezgodność wyjmowania przed opróżnieniem z zaleceniami producenta.
+
+Wniosek: hipoteza, że każda wymiana bezwarunkowo powoduje czyszczenie, nie jest poparta tymi obserwacjami. Nie ma jednak podstaw do zagwarantowania zerowego odpadu czy braku innych skutków przy ponownym włożeniu używanego PFI-1000, zwłaszcza we własnym egzemplarzu. W E4 nadal preferujemy pomiary przy normalnej wymianie, z rejestracją mocy i czasu; ewentualne dodatkowe eksperymenty niezatwierdzone. Nie traktować obserwacji z innego firmware jako gwarancji.
+
 ## Źródła
 
 - Canon PRO-1000, specyfikacja: https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/PL/BG/bg-076.html
