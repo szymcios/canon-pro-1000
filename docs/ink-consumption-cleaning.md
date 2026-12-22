@@ -113,6 +113,14 @@ Bramka jakości: brak wzrostu defektów dysz/awaryjnych czyszczeń, brak pogorsz
 - **s.458 „Timing slit strip film" = osobny wiersz** („Where to clean"); czasy czyszczenia 3/5/2/2/1 min potwierdzone.
 - Nadal nieczytelne: glif D/0 (419), ER1 1270/127D, OHSN B/8, pojedyncze komórki macierzy 414/415 (~5 px), liczba powtórzeń dźwigni 455–457.
 
+### 8c. Transkrypcje manuala (właściciel, `docs/servicemanual/`) — wnioski
+- **s.458 „Cleaning" = czyszczenie FIZYCZNE wacikiem** (platen protrusions 3 min, platen valve 5 min, paper feed roller 2 min, exterior 2 min, timing slit strip film 1 min) — **NIE ink-purge głowicy**. Pomiar ink-purge = s.449 (0.70 g).
+- **User-mode (s.404):** nozzle check 1 min, cleaning 4 min, deep 5 min („consumes more ink than regular"), auto alignment 12 min, manual 4 min, color calibration 6 min, paper feed roller cleaning 4 min („rollers wear out"), bottom plate cleaning 1 min.
+- **Hardware (s.184/257):** Purge Unit = head management sensor, blade cleaner, purge unit, buffer case, mist fan; 6 ink tubes + left waste tube. Ink Supply = **choke motor** (zawór system-cleaningu), **mixing motor** (agitacja), choke valve release SW, choke/mixing cam sensors, ink absorber, MC relay PCB/door switch. → fizyczny mechanizm czyszczenia/agitacji zidentyfikowany.
+- **Head replacement service-mode (s.397):** gate ink level 00–07 (≥30%) + MC ≤55%; carriage moves instantly **WITHOUT ink draining** (ink not drained — leakage caution).
+- **Adjustment/Settings (s.403):** initial ink filling 22 min, ink system check 1.5, LF corr 2.5, auto alignment 3.5, dynamic 4, multi-sensor 4; time setting = PC+2 mies.; wetting liquid counter setting; platen pump counter resetting.
+- **Kluczowe strony DO TRANSKRYPCJI (z TOC s.401):** Service Tool Functions **Auto s.406 / Pro s.409 / Supported by model s.414**; **EEPROM Information s.418** (glossary PC/CT?); Initial Ink Filling s.426; EEPROM Saving s.429 / Head EEPROM Dump s.431 / EEPROM Dump Saving s.437; **Wetting Liquid Counter s.440**; **Platen Pump Counter s.442**; Measurement Ink Purged s.449 (mam); What to Do after PH Replacement s.450.
+
 ## Źródła
 - Oficjalny serwis iPF750 Rev.2 (2017) + iPF785/780 SG — `local-data/service-guides/` (downloads.canon.com, HTTP 200).
 - [Canon bg-045 System Cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-045.html) · [bg-037 ink/cleaning](https://ij.manual.canon/ij/webmanual/Manual/All/PRO-1000%20series/EN/BG/bg-037.html)
