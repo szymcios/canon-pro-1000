@@ -1,0 +1,268 @@
+# Plan badań nad czyszczeniami — pełna wiedza o konserwacji PRO-1000
+
+Data: 2026-12-22<br>
+Status: **research wykonany (2026-12-22, subagenci #1 GitHub RE / #2 sterownik lokalny / #3 fora); protokół IVEC PRO-1000 potwierdzony offline (System Cleaning = `Cleaning type=choke`, inferencja); F1+F2 (ekstrakcja/triage DATA000, Qwen Flash) w toku; tory S/M/B do decyzji właściciela; nic nie uruchomiono na drukarce**
+Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) · [E2 firmware](e2-firmware-analysis.md) · [inwentaryzacja E1](inventory-e1.md) · [prototyp E3](e3-prototype.md) · [audyt E0–E1](audit-e0-e1-2026-12-22.md).
+
+**Cel:** ustalić, *kiedy*, *jak* i *ile* tuszu zużywają czyszczenia i automatyczna konserwacja PRO-1000 oraz jakie progi/parametry/ liczniki producent pomija w dokumentacji. Wyłącznie obserwacja, odczyt i analiza offline; bez modyfikacji firmware, bez wymuszania czyszczeń, bez pogorszenia jakości/drożności głowicy PF-10.
+
+## 0. Zasada nadrzędna sesji i granice
+
+- **Zasada właściciela (nadrzędna, niemodyfikowalna do końca sesji):** przed każdą zmianą na komputerze (zapis/edycja pliku, instalacja, konfiguracja) oraz przed wysłaniem czegokolwiek na zewnątrz — poinformować właściciela beforehand. Read-only research publicznych stron na polecenie właściciela jest objęty tym poleceniem.
+- Granice projektu: dostęp sieciowy do drukarki **wyłącznie odczytowy**; bez flashowania/modyfikacji firmware, bez uruchamiania aktualizatora na produkcyjnym sprzęcie, bez zadań druku, bez inicjowania czyszczeń, bez SNMP SET i zmian ustawień bez zgody, bez obchodzenia zabezpieczeń i bez exploitów. Surowe dane/binaria/IP/MAC/numery seryjne/nazwy dokumentów — poza repozytorium.
+- **Nowo znalezione narzędzia RE (`canon-ij-maint`, `canon-megatank-reset`) wysyłają komendy konserwacji i zapisy do EEPROM drukarki. NIE uruchamiamy ich na PRO-1000.** Czytamy wyłącznie ich kod i dokumentację offline, dla wiedzy o protokole. Każde wejście w service mode / odczyt EEPROM na urządzeniu — osobna zgoda właściciela, read-only, bez zapisów/resetów.
+
+## 1. Stan wiedzy (co już mamy)
+
+- E0–E1 wykonane: IPP `Get-Printer-Attributes` i gettery Remote UI (`GETINFO=0`), 47 zadań (37 OK / 10 CANCEL, 27,046 ml, 12 kolorów), poziomy 12 tuszy + MC-20 (80/80), historia błędów `2114, 1250, 1270, 2114, 1000`. **Brak licznika czyszczeń w IPP i Remote UI.** `ut_get_use_record` niespójny. SNMP zamknięty/filtrowany. Firmware **3.010**.
+- **Nowa obserwacja:** `printer-up-time` ≈ 14,78 mln s ≈ **171 dni nieprzerwanej pracy** (od ~początku lipca 2026). Skoro drukarka nie była restartowana, w tym oknie nie wystąpiły zdarzenia „startup cleaning” — cały odpad konserwacyjny to idle/prep/okresowe. To zawęża analizę i jest mocnym punktem zaczepienia dla E4/E5.
+- Błędy z historii to zdarzenia **papier/klapa** (1000 = brak papieru, 1270 = otwarta klapa podajnika, 2114 = niezgodność ustawień papieru), **nie awarie czyszczenia** — negatywny, ale użyteczny wynik.
+- E2 metadane: `DATA000` 290 319 204 B = 4 B + 18 144 950 bloków po 16 B; hipoteza **transpozycji nibbli** (16 kolumn × ~16 wartości, >99,98%); aktualizator `RomVUp` przez USB; `.text` = 1,2 MB; format-stringi `DATA%03d`/`LMD5%03d`/`VER%03d` (UTF-16, `.rdata` od `0x14e148`); brak zewnętrznej biblioteki kompresji/szyfrowania (poza MD5 CryptoAPI).
+- E3 prototyp offline (21 testów OK). Shelly Plug PM Gen3 zakupiony, instalacja **2026-12-23** (tylko monitoring, bez przekaźnika).
+- **Sterownik PRO-1000 zainstalowany lokalnie:** `/Library/Printers/PPDs/Contents/Resources/CanonIJPRO1000series.ppd.gz` oraz `/Library/Printers/Canon/BJPrinter/Resources/Database/CIJPRO1000series.db` (jest też `CIJPRO1v11series.db`).
+
+## 2. Nowe źródła i ustalenia z researchu (2026-12-22)
+
+| Źródło | Co daje | Przenaszalność na PRO-1000 | Uwaga |
+|---|---|---|---|
+| **taktekhq/canon-ij-maint** (MIT, Go) | Protokół konserwacji **IVEC XML** na kanale druku: `StartJob servicetype="maintenance"` → tyle samo bajtów zer → `Cleaning` (`inkgroup`=all/black/color, `type`=regular/deep) lub `TestPrint` (`type=nozzle_check`) → `EndJob`. Filtr Canona `cmdtocanonij3` hardcoduje `regular`; `deep` = deep cleaning. **System cleaning / ink flush: komenda NIEZNANA.** Odczyt poziomów/statusu wymaga połączenia dwukierunkowego. | Struktura komend prawdopodobnie współdzielona w rodzinie Canon IJ; PRO-1000 używa `cmdtocanonij2` (do weryfikacji w torze D). Testowane tylko na PIXMA G3010. | Czytamy kod/testdata offline; **nie wysyłamy komend do PRO-1000**. |
+| **Jesssullivan/canon-megatank-reset** (zlib/CC-BY-4.0, 12★, 74 commity, walidacja na G6020) | Pełne RE protokołu konserwacji: transport vendorowy usbprint, sesja/handshake, szyfr zapisu (23/23 byte-exact), liczniki EEPROM, commit-on-power-button. **Model-agnostic „Canon service-mode RE field guide”** (`docs/research/canon-service-mode-field-guide.md`): wejście w service mode, control-transfery, handshake, EEPROM, szyfr, metoda usbmon↔Frida↔Ghidra. Skrypty Ghidra headless, harness usbmon, formalny model protokołu, praca naukowa. | **Metodologia** przenaszalna; PRO-1000 (imagePROGRAF) ≠ G6020 (PIXMA) — wejście/protokół mogą się różnić, wymaga adaptacji i weryfikacji. | Narzędzie **zapisuje** do EEPROM (reset 5B00). Dla nas interesuje **read-only** (pre-flight EEPROM dump, liczniki). Nie uruchamiamy zapisów. |
+| **leecher1337/pixma** + **jesssullivan/pixma** | Linia „doomed encryption” firmware Canon — RE/odszyfrowanie firmware PIXMA. | Potencjalny trop do **dekodowania `DATA000`**, jeśli szyfrowanie/kodowanie jest wspólne dla linii Canon. Niepotwierdzone dla imagePROGRAF. | Sprawdzić w torze F5. |
+| **pdrgds/pixma-rs** (Rust, 33★, active) | RE sterownika macOS PIXMA G3010 (print/scan). | Wzorzec RE sterownika Canon macOS; pomocniczy dla toru D. | Inny model. |
+| **alexgaoth/awesome-reverse-engineered** (CC0, `data/entries.json`, 17 609 projektów) | Indeks projektów RE; strona Canon = 25 projektów. Camera: `magiclantern_simplified`, `CHDK-PTP-Java`, `chdkptp.py`, `mlinstall`, `ARM-console` (konsola RE firmware ML). | **Wyszukiwalny indeks** pod `imageprograf`/`pro-1000`/`canon printer`; potwierdza analogię CHDK/ML (kod ładowany do RAM aparatów). | Tor R1. |
+| **Pwn2Own 2021 Canon MF644Cdw** (doar-e.github.io) | Writeup RE firmware Canon (laser) — metoda, „firmware RE is rather straightforward”. | Metodologia RE firmware Canon; kontekst bezpieczeństwa. | Inna linia (laser); tylko wiedza, bez exploitów. |
+| **rizinorg/cutter** | Darmowa platforma RE (rizin) — alternatywa dla Ghidra/radare2. | Narzędzie do disassembly `.text` aktualizatora / obrazu firmware. | Instalacja tylko za zgodą. |
+| **Service manual QY8-13EZ-000** (PRO-1000/PRO-500, 471 s., PDF, ~$9.95 sdott-parts) | Spis: **Service Mode s. 397**, **Cleaning s. 458**, Error List s. 144, Purge Unit s. 184/366, Ink Supply Unit s. 257/273, Disassembly/Assembly. | **Modelowo właściwy** opis konserwacji, purge, trybu serwisowego i błędów. | Płatny; zakup ręczny właściciela. Nie publikować. |
+| **Wejście w service mode** (FB grupa 449458522354654; DPReview 4711050) | Snippet: przy wyłączonej drukarce przytrzymaj przycisk podajnika arkusza/rolki + przycisk informacji. DPReview: „need the service software as well”. | Kandydat na metodę wejścia; **niezweryfikowane** dla PRO-1000. | YouTube: „Canon IPF ImagePrograf Service Mode Menu Choices”, „PRO-521/541/561 service mode”. |
+| **Canon oficjalne** | ART168115 (ustawienia panelu, w tym Maintenance/Management), ART164218 (aktualizacja firmware z panelu), canon.fi „how not to waste ink” (standby ogranicza czyszczenia), canon.co.uk news (4.000: panoramic, Baryta). | Potwierdzenie menu konserwacji i aktualizacji sieciowej; oficjalna porada standby (H-PWR). | canon.fi/canon.co.uk/canon-cna = **403 dla agenta** → odczyt ręczny. |
+| **PPD G1000** (droidzone) | Słownik `cupsIPPReason com.canon-XXXX` → Support Code; przy `1640` (niski tusz) Canon: „may consume a certain amount of ink to return to printable status”; kanał `cmdtocanonij2`; opcje CNIJ; ścieżka bazy macOS. | Częściowo przenaszalny słownik błędów; **oficjalne potwierdzenie, że odzysk drożności zużywa tusz**; trop do bazy sterownika PRO-1000. | Inny model (PIXMA G1000). |
+| **REA case** (songshikang0111/awesome-REA-cases) | Niezweryfikowana, „w toku” próba emulacji firmware PRO-1000 przez Claude; źródło: post X `2110028302215999825`; wcześniejsze prace przypisane „Ianowi”. | Trop społecznościowy („Ian”, autor X). **Zero kodu/wyników.** | Injection: brak. |
+
+## 3. Pytanie o RAM — „wgrać instrukcje, wyciągnąć dane, bez modyfikacji oprogramowania"
+
+**Aparaty (CHDK / Magic Lantern):** ładują kod do **RAM** przy rozruchu z karty / przez PTP, bez zmiany flasha. Potwierdzają to repozytoria (`CHDK-PTP-Java`, `chdkptp.py`, `mlinstall`, `magiclantern_simplified`, `ARM-console`). To możliwe, bo aparaty mają udokumentowany boot z karty i otwartą społeczność RE.
+
+**PRO-1000: brak znanego odpowiednika.** Drukarka nie ma boot-from-card ani publicznej ścieżki ładowania kodu do RAM. Realne analogi (od najbezpieczniejszej):
+
+1. **Service mode + odczyt EEPROM/liczników** — ukryte menu serwisowe (kombinacja przycisków lub oprogramowanie serwisowe) udostępnia liczniki konserwacji, purge, waste. To **odczyt ukrytych danych, nie ładowanie kodu**. Wymaga zgody, obecności właściciela, read-only (bez resetów/zapisów). Metoda: field guide z `canon-megatank-reset` (adaptacja, bo imagePROGRAF ≠ PIXMA). DPReview sugeruje, że PRO-1000 może wymagać **oprogramowania serwisowego**.
+2. **RE protokołu konserwacji (IVEC / `cmdtocanonij`)** — zrozumienie komend i struktury; odczyt statusu wymaga kanału dwukierunkowego. Wiedza offline; **nie inicjujemy czyszczeń**.
+3. **Dekodowanie firmware offline (E2)** — parametry/logika czyszczeń z obrazu; bez dotykania urządzenia.
+4. **Eksploatacja (PRET / Pwn2Own)** — dostęp do pamięci przez luki parserów. PRO-1000 jest **rastrowy** (`document-format-supported`: octet-stream/jpeg/urf/pwg-raster, **brak PostScript**), więc PRET w dużej mierze nie dotyczy. Eksploatacja = atak na urządzenie, ryzyko i **poza zakresem** (nie obchodzimy zabezpieczeń).
+
+**Wniosek:** nie ma bezpiecznej, znanej metody „wgrania instrukcji do RAM” PRO-1000 jak CHDK. Ukryte dane osiągalne przez: service-mode/EEPROM (read), RE protokołu, dekodowanie firmware oraz pomiary behawioralne. Ładowanie dowolnego kodu wymagałoby exploita (poza zakresem) lub modyfikacji firmware (STOP).
+
+## 4. Tory działań
+
+### Tor F — firmware offline (rozszerzenie E2) · bez zgody · offline
+| ID | Zadanie | Kryterium ukończenia |
+|---|---|---|
+| F1 | Ekstrakcja `DATA000` z zasobów PE → `local-data/firmware/DATA000.bin`; weryfikacja MD5 `95003f95…` | Plik + skrót zgodny |
+| F2 | Triage `firmware/firmware_probe.py` (entropia, okresowość, XOR, stringi ASCII/UTF-16/Shift-JIS) + **test hipotezy transpozycji nibbli** | Raport; go/no-go dekodowania; przy trafieniu zdekodowany obraz |
+| F3 | Śledzenie `DATA000` w `Printer Update.exe` (`objdump`, `.text` 1,2 MB; xrefy `DATA%03d`/`LMD5%03d`/`VER%03d`, `FindResourceW`→`LoadResource`→`LockResource`→`WriteFile`/`DeviceIoControl`) | Wniosek: dekoder w aktualizatorze / w bootloaderze / brak transformacji |
+| F4 | `--scan-pe`: odciski AES/TEA/CRC/kompresji | Wskazówki do dekodowania |
+| F5 | Cross-check `leecher1337/pixma` („doomed encryption”) + skrypty Ghidra z `canon-megatank-reset` | Czy kodowanie/szyfr Canon jest odtwarzalny i pasuje do `DATA000` |
+| F6 | Statyczna analiza protokołu USB aktualizatora (komendy/statusy odczytowe, liczniki konserwacji) | Mapa komend read-only |
+| F7 | Porównanie wersji: updater **2.2** (optymalizacja CO), ewentualnie 4.000 jeśli legalnie dostępny | Diff metadanych/stringów dot. konserwacji |
+| F8 | Po dekodowaniu: stringi/tabele konserwacji (cleaning/purge/agitation/System Cleaning), progi czasowe, objętości per kanał, liczniki | Raport parametrów z dowodami i niepewnością |
+
+### Tor D — sterownik PRO-1000 lokalnie · bez zgody · offline read-only
+| ID | Zadanie | Kryterium |
+|---|---|---|
+| D1 | `gunzip -c` PPD `CanonIJPRO1000series.ppd.gz` → opcje, kody mediów/jakości, **`cupsIPPReason` (modelowe kody błędów)**, `cupsCommands` | Słownik opcji i błędów PRO-1000 |
+| D2 | `ls`/`strings` bazy `CIJPRO1000series.db` | Kody modelowe, media, parametry konserwacji |
+| D3 | Lokalizacja + `strings` filtra **`cmdtocanonij2`** → słownik komend IVEC dla PRO-1000 (typy czyszczenia, `inkgroup`, **wartość komendy system cleaning?**) | Modelowy słownik komend konserwacji |
+| D4 | Porównanie z `canon-ij-maint`/`pixma-rs` | Czy PRO-1000 używa IVEC; jakie typy czyszczenia obsługuje |
+
+### Tor S — sieć read-only (bez modyfikacji firmware) · zgoda na nowe odczyty
+| ID | Zadanie | Kryterium |
+|---|---|---|
+| S1 | IPP `Get-Jobs`/`Get-Job-Attributes` + atrybuty vendorowe (read-only) | Mapa pól zadań/statusu |
+| S2 | Weryfikacja semantyki `ut_get_use_record` (czy to liczniki serwisowe/konserwacji) | Potwierdzenie lub wykluczenie |
+| S3 | Enumeracja endpointów Remote UI z HTML/JS (offline analiza pobranych stron) → ukryte gettery konserwacji | Lista kandydatów; testy tylko read-only + zgoda |
+| S4 | **BJNP** (UDP 8611/8612) — status/discovery Canon; referencja `sane` pixma_bjnp | Czy zwraca liczniki/status konserwacji |
+| S5 | mDNS/Bonjour TXT — dodatkowe metadane | Lista pól |
+| S6 | Protokół sieciowy Accounting Manager (jak pobiera logi; SNMP zamknięty → proprietary?) | Czy daje pełny log + konserwację |
+| S7 | Sprawdzenie ustawienia SNMP (LCD/Remote UI: czy wyłączone; włączenie = zmiana konfiguracji, osobna zgoda) | Stan SNMP bez zmian |
+| S8 | Interpretacja kodów błędów PRO-1000 (1250 itd.) przez Canon ErrorCode manual | Znaczenie 5 wpisów historii |
+
+### Tor M — service mode / manual / EEPROM · zgoda + ostrożność · interakcja z urządzeniem
+| ID | Zadanie | Kryterium |
+|---|---|---|
+| M1 | Pozyskanie service manuala QY8-13EZ-000 (zakup ręczny) → Service Mode s.397, Cleaning s.458, Error List s.144, Purge/Ink Supply | Opis konserwacji i trybu serwisowego |
+| M2 | Adaptacja metody z field guide `canon-megatank-reset` do PRO-1000 (wejście, transport, EEPROM read) | Procedura read-only dla imagePROGRAF |
+| M3 | Weryfikacja wejścia w service mode (kombinacja przycisków / software serwisowy), właściciel obecny, **bez zapisów/resetów** | Potwierdzone wejście lub blokada |
+| M4 | **Odczyt** liczników serwisowych/EEPROM (czyszczenia, purge, waste) — read-only | Ukryte liczniki konserwacji lub udokumentowany brak dostępu |
+
+### Tor B — behawioralny / pomiary (E4/E5) · po instalacji Shelly 2026-12-23
+| ID | Zadanie | Kryterium |
+|---|---|---|
+| B1 | Instalacja Shelly + odczyt energii (bez przekaźnika), próbkowanie 1–5 s | Stabilny lokalny odczyt |
+| B2 | E4 baseline 14–30 dni naturalnego użytkowania; korelacja energia + markery + MC-20 + historia | Zsynchronizowany zbiór zdarzeń |
+| B3 | E5 klasyfikacja sygnatur: idle/startup/prep/cleaning/agitation; niepewność | Macierz sygnatur |
+| B4 | Ważenie MC-20 przy naturalnej wymianie (E4.1) | Masa odpadu + kalibracja |
+
+### Tor R — research społecznościowy / publiczne · bez zgody · web read
+| ID | Zadanie | Kryterium |
+|---|---|---|
+| R1 | `awesome-reverse-engineered` `entries.json` (CC0) — szukaj `imageprograf`/`pro-1000`/`canon printer` | Lista projektów dot. PRO-1000 |
+| R2 | DPReview/Reddit/FB grupa 449458522354654 — wątki service manual, 4.000, cleaning waste, service mode | Zebrane doniesienia + wiarygodność |
+| R3 | Identyfikacja „Ian” (wcześniejsze prace PRO-1000) + autor posta X | Trop do kodu/wątków |
+| R4 | Canon 4.000 notes + canon.fi standby (ręczny odczyt przy 403) | Oficjalne zmiany/porady |
+| R5 | Przegląd metodologii Pwn2Own/PRET (wiedza, bez exploitów) | Ocena przenaszalności |
+
+## 5. Priorytety i kolejność (rekomendacja)
+
+1. **F1–F3 + D1–D3** (offline, zero ryzyka, najszybsze go/no-go + modelowy słownik komend) — równolegle.
+2. **R1–R3** (research, równolegle, agenci).
+3. **S1–S8** (sieć read-only, po zgodzie właściciela).
+4. **B1–B4** (po instalacji Shelly 2026-12-23).
+5. **M1–M4** (service manual/mode, po zgodzie i pozyskaniu manuala).
+6. **F5–F8** (głębokie dekodowanie, zależne od F3/F5).
+
+## 6. Agenci — propozycja (≤2 równolegle, 1 poziom)
+
+- **SCOUT/explore #1 → Tor R**: research GitHub/fora/`entries.json`/„Ian”; read-only; raport z linkami i oceną wiarygodności.
+- **WORKER/general #2 → Tor D** (analiza sterownika lokalnego, read-only) **lub Tor F** (triage firmware offline); ograniczony zakres, testy.
+- **EXPERT (wf-expert)**: trudna diagnostyka dekodowania `DATA000` / adaptacji service-mode do imagePROGRAF.
+- **REVIEWER (wf-reviewer)**: niezależna kontrola wyników/diffu/kryteriów.
+- Koszty: opłacona pula z limitem; free tylko trywialne; bez płatnego fallbacku; **uruchomienie za zgodą właściciela**. Main agent: koordynacja + F3 + plan.
+
+## 7. Czego szukać ręcznie (właściciel; mój dostęp ograniczony)
+
+- **Service manual PDF QY8-13EZ-000** (płatny ~$9.95 sdott-parts; też manualslib/eBay/serwis Canon).
+- **Oprogramowanie serwisowe / adjustment program imagePROGRAF** (technician-only; DPReview: „need service software”).
+- **Facebook grupa 449458522354654** (Canon PRO-1000) — posty o service mode/czyszczeniach (wymaga logowania).
+- **YouTube**: „Canon IPF ImagePrograf Service Mode Menu Choices”, „PRO-521/541/561 service mode entry”, „Certify your CANON IPF PRO 1000”.
+- **Post X `2110028302215999825`** (autor REA) + wątki „Ian”.
+- **canon.fi „how not to waste ink”** i **canon.co.uk PRO-1000 firmware update (4.000)** — 403 dla agenta.
+- **Lokalny serwis Canon** — zapytanie o odczyt liczników konserwacji / service mode.
+- **Panel drukarki**: sprawdzenie dostępności aktualizacji (4.000?) **bez instalacji**; odczyt ustawień konserwacji.
+- **DPReview** (wątki 4711050, 4760066, 4559246, 4179701) — przeglądarka człowieka przechodzi weryfikację.
+
+## 8. Granice i bezpieczeństwo (重申)
+
+- Bez flashowania/modyfikacji firmware, bez uruchamiania `.exe` na produkcyjnym sprzęcie, bez zadań druku i inicjowania czyszczeń, bez SNMP SET/zmian ustawień bez zgody, bez exploitów/obchodzenia zabezpieczeń, bez publikacji binariów i danych prywatnych.
+- Narzędzia RE (`canon-ij-maint`, `canon-megatank-reset`) — **tylko czytanie kodu/docs**; nie wysyłać komend/zapisów do PRO-1000.
+- Service mode/EEPROM — read-only, właściciel obecny, bez zapisów/resetów, przerwać przy anomalii.
+- Zasada nadrzędna sesji: informować przed każdą zmianą/wysyłką.
+
+## 9. Kryterium sukcesu
+
+Wiarygodny bilans: kiedy czyszczenia się wyzwalają, ile tuszu zużywają (per kanał), jakie progi/parametry/liczniki — potwierdzone dowodami (firmware / protokół / liczniki serwisowe / pomiary), z niepewnością i liczbą próbek. Bramka jakości: brak wzrostu defektów dysz i awaryjnych czyszczeń, brak pogorszenia wydruków kontrolnych, brak wymuszonych czyszczeń.
+
+## 10. Ustalenia zweryfikowane z researchu (2026-12-22, subagenci #1/#2/#3)
+
+Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny), **inferencja** (mocno ugruntowana, nie wprost), **społecznościowe** (pomiary/opinie użytkowników, nie dane serwisowe Canon), **sporne/niezweryfikowane**.
+
+### 10.1 Protokół konserwacji PRO-1000 = IVEC (potwierdzone offline, #2)
+- Filtr komend: `/Library/Printers/Canon/BJPrinter/Filters/Command2CanonIJ2.bundle/…/Command2CanonIJ2` (odpowiednik `cmdtocanonij2`); namespace `ivec="http://www.canon.com/ns/cmd/2008/07/common/"`, `vcn`, `cijn`. Model **462 = PRO-1000** w `CIJIVECPrinterInfo.ucmd` (`SetJobConfig => "462,463"`). PRO-1000 **nie** używa starego BJL (`Command1`).
+- Ramka: `StartJob servicetype="maintenance"` → (blok zer) → operacja → `EndJob`. `servicetype` ∈ {maintenance, print, media, device}. Operacje: `Cleaning`, `TestPrint`, `RollerCleaning`, `GetStatus`, `GetCapability`, `ReceiveData`, `StartResource/EndResource`, `CancelJob`, `PowerOn/PowerOff` (device), `VendorCmd/ModeShift`.
+- **`Cleaning/type` ∈ {`regular`, `deep`, `choke`}**; **`Cleaning/inkgroup` ∈ {`group1`, `group2`, `group3`}** (All = grupa domyślna z `462CIJPrinterInfo.plist`). `TestPrint/type` ∈ {`nozzle_check`, `lf_adjust`}.
+- **System Cleaning = `Cleaning` + `type=choke`** (inferencja: UI ma 3 funkcje [Cleaning/DeepCleaning/SystemCleaning], tabela typów ma 3 wartości [regular/deep/choke]; string UI: „System cleaning consumes a lot of ink… for Group 1?"). `Agitation` = mieszanie atramentu; `ResetInkCounter`, `SetInkDetection`, `SetAutoPowerSettings`, `PlatenCleaning`, `SheetCleaning` obecne w selektorach.
+- **Odczyt statusu:** `GetStatus`/`GetCapability` + `maintenanceSettingInfo`, `ivec:maintenance_operation`, `Maintenance State`, `CheckIVECResponse`, flaga `bidi`. Poziomy tuszu **nie** przez SNMP/IPP (`cupsSNMPSupplies=False`, `cupsIPPSupplies=False`), lecz przez IVEC `GetStatus`. Pełna konserwacja: `CanonIJPrinterUtility2.app` → `CIJUtilityControl2/Command2` → XPC → USB/backend `canonijnetwork`; kanał CUPS zamknięty (`cupsCommands` tylko `PrintSelfTestPage ReportLevels`).
+- **Wniosek:** read-only `GetStatus`/`GetCapability` to kandydat na odczyt stanu/liczników konserwacji (tor S, za zgodą; bez wyzwalania czyszczeń). Analiza `CanonIJPrinterUtility2.app`/`CIJUtilityControl2` offline → mapa pól.
+
+### 10.1a Uzupełnienie utility (subagent utility, read-only; raport: `local-data/utility-analysis/report.md`)
+- **Mapowanie grup atramentu DOWIEDZIONE** (`CIJLocalizeCleaningInfo.plist`, klucz 462): **group1 = PM,R,C,PGY** (34,16,15,55); **group2 = PBK,MBK,CO,GY** (51,52,60,18); **group3 = B,Y,M,PC** (56,13,14,35). 12/12 rozłącznie.
+- **System Cleaning = `choke` — dodatkowy dowód:** legacy BJL `SystemCleaning=@CLEANING=4ALL/4K/4CMY` (poziom 4 = system).
+- **GetStatus/GetCapability odczytuje:** poziomy 12 tuszy (`marker_info/ink`: color+level+capacity), MC-20 (`wasteink`), `maintenance_operation`, sekcje stanu (Head/Ink/EID/**Maintenance**/PrintNumber/AlignmentType/Battery/Media), błędy/papier/inputbin oraz **ustawienia: `auto-ink-maintenance`, `dry-wait-level`, `inkdetection`, `silent`(+start/end), `alignment`, `autopoweron/off`, `prevent-paper-abrasion`, `detect-paper-width`, `prevent-double-feed`**.
+- **Ograniczenie kluczowe: IVEC GetStatus NIE ma liczników czyszczenia** (brak `purge count`/`cleaning count`/`total pages`/`ink usage history` w parserze `CIJStatus.framework`; tylko `PrintNumber State`, nieweryfikowany). → **liczniki konserwacji przez service mode/EEPROM (M) lub firmware (F), nie GetStatus.**
+- 462 nie ma RollerCleaning/Agitation w UI (Agitation w binarkach dla innych modeli: `CIJUtilitySetAutoAgitation`). Parser: `CIJStatus.framework`; transport `canonijnetwork` (0 IVEC). Ciała Agitation/ResetInkCounter/SetInkDetection dynamiczne → `otool -tV`.
+- Ścieżki: `CanonIJPrinterUtility2.app`, `CIJUtilityControl2.bundle`, `CIJUtilityCommand2.bundle`, `Command2CanonIJ2.bundle`, XPC `CanonIJPrinterUtility2.xpc`.
+- **Read-only GetStatus (propozycja, bez wysyłania):** `<cmd xmlns:ivec="…/2008/07/common/"><ivec:contents><ivec:operation>GetStatus</ivec:operation><ivec:param_set servicetype="print|maintenance|device"/></ivec:contents></cmd>`; kanał bidi (StartJob z `<ivec:bidi>`), korelacja `ivec:response`/`response_detail`.
+
+### 10.1b Accounting Manager / BJNP / PIPS (tor S6, wykonane; raport: `local-data/accounting-analysis/report.md`)
+- App: `/Applications/Canon Utilities/Accounting Manager/cnwaam.app` v1.6.7. **Transport akwizycji = PIPS / IEEE 1284.4 CMD XML (namespace `ivec`) po BJNP nad TCP** (`*BJNP*`/`*BJNP2*`, `BJNP_Session_Start/Get_Device_ID`, `pipsJoblogGetRange/GetRecords/TestAuthentication/Unobfuscate`, `ivec:joblog_range`). Porty **8610–8612** (wnioskowane, brak literalnych w binarce; do weryfikacji `lsof`).
+- **SNMP NIE wymagany** (tylko opcjonalna metoda wyszukiwania „Search by SNMP Community"); zamknięty SNMP nie blokuje akwizycji. Rejestracja: Bonjour `_printer._tcp` / IP / USB. Wymagania: hasło admina (gdy job history ukryty), weryfikacja MAC, drukarka włączona, macOS 15+ „Local Network".
+- **Pełna historia sieciowo bez USB: TAK** (Scheduled Acquisition; 47 pozycji dostępne tym kanałem). **Log = tylko zadania druku; ZERO zdarzeń czyszczenia** (14 USB + 47 Remote UI). Kategoria „Maintenance print" (`IDS_CM247`) istnieje, ale Canon nie księguje wymuszonych odprowadzeń przy czyszczeniu (±15%). → Accounting do korelacji E4, nie liczniki czyszczeń.
+- BJNP/PIPS przenosi też operacje konserwacji (`Cleaning/RollerCleaning/TestPrint/PowerOnOff` w `cnwbclpicott`/`cnwbclMaintenance`) — nie uruchamiamy. Canon Security Guide 1.1 nie wymienia 8610–8612 → kanał prawdopodobnie bez przełącznika OFF.
+- Następny krok (za zgodą): rejestracja Bonjour/IP + hasło admina + Auth. Test + jedna Scheduled Acquisition + `lsof -i -a -p $(pgrep cnwaamDetch)` → potwierdzenie portu TCP.
+
+### 10.2 Kody błędów PRO-1000 (potwierdzone z PPD, #2; inne niż PIXMA)
+- Papier/taca/klapa: `1000`/`1006` brak papieru; `1250` „paper output tray is closed"; `1270` „feed slot cover of the top feed is open"; `2114`/`2115` niezgodność ustawień papieru; `1300` zacięcie.
+- **Nasze 5 wpisów historii (2114,1250,1270,2114,1000) = zdarzenia papier/taca/klapa, NIE czyszczenia.**
+- Kaseta MC-20 (ściek): `1720` pełna („Replace the maintenance cartridge"), `1721` brak, `1722` użyta w innej drukarce, `1493` problem; raport `ink3250` „almost full" (odpowiednik PIXMA 5B00/1700).
+- Głowica/dysze: `1491` „nozzles are clogged. Execute Cleaning"; `5C14` zatkane dysze (off-line recovery); `1401/140B/140D/1466` brak/niekompatybilna głowica; `3000` wymaga alignmentu.
+- Atrament: `1600cNN` „ink may run out"; `1751/1752` wyczerpany; `1753` nie wykrywa poziomu; `1730/1731` nieoryginalny; `4100` nie uznany jako oryginał.
+- ID kolorów (suffix `cNN`): 13=Y,14=M,15=C,16=R,18=GY,34=PM,35=PC,51=PBK,52=MBK,55=PGY,56=B,60=CO; ściek `SupportWasteInk: MC-20`.
+- Media: Matte=28, Pro Luster=63, Pro Platinum=51 (default), Baryta=17448, Fine Art/Canvas=78/Washi=77; `CNIJMediaSupply` 7=Top Feed, 38=Manual. `CNIJISaveMode/LongLifeMode/EmergencyMode` = stuby (sterowane z panelu). Baza `CIJPRO1000series.db`: `pop-header.pop` (GetCapabilityResponse, `product_id 10ED`, 35 mediów) + `.hmi/.hmn`.
+
+### 10.3 Metoda dekodowania DATA000 (#1; F1+F2 w toku)
+- PIXMA („Doomed Encryption", Context IS + `leecher1337/pixma`): **powtarzający się XOR z kluczem 16 B**, odzysk known-plaintext (SREC ASCII) + walidacja sumami kontrolnymi linii; po odszyfrowaniu **własny LZ z nibble-pakowanymi bajtami sterującymi** (sygnatura Thumb `70 B5 05 4C 05 48 06 49 45 1A…`, metadane `[offset:4][end:4][start:4]`). Firmware bez podpisu (MD5 tylko integralność).
+- **Przenaszalność:** kontener PIXMA (SREC XOR-16) prawdopodobnie NIE dotyczy DATA000 (surowy bin, nie SREC-ASCII), ale **metoda w 100% przenaszalna**: autokorelacja okresu 16/32 B; known-plaintext + checksum jeśli znany magic; szukanie sygnatury decompressora w `.text` RomVUp. **Hipoteza transpozycji nibbli i LZ-nibbli mogą być tym samym mechanizmem** (kolumny nibbli = pola length/distance). 4-bajtowy prefix = kandydat na metadane bloków.
+- Endpoint aktualizacji PIXMA: `gdlp01.c-wss.com/rmds/ij/ijd/ijdupdate/<USBPID>.xml` — sprawdzić analogiczny XML dla imagePROGRAF (potencjalne źródło nowszych FW, np. 4.000).
+
+### 10.3a Wynik F1+F2 (wykonane, Qwen Flash; raport: `local-data/firmware/report-f1f2.md`)
+- **F1 OK:** `DATA000.bin` 290 319 204 B, MD5 `95003f95…` i SHA-256 zgodne. Parser PE: bit31 na każdym `OffsetTo*`, offsety od początku .rsrc. Wydobyte wszystkie zasoby BINARY (VER000=3.010, MD5000=MD5(DATA000), UPTIME=0x258, COPYRIGHT plaintext).
+- **Triage:** entropia śr. 6.326 (5.29–6.8), zero stringów/magiców/zlib/xz/bzip2 → nie klasyczny kompresor/szyfr blokowy.
+- **Struktura POTWIERDZONA:** `[4B global] + 18 144 950 × [hdr4][body12]`; 16 kolumn × 16–18 wartości (top-16=100% dla 13/16, 98–99.98% col4–6); entropia/kolumna 2.9–3.7 bit → **plik 2× ekspandowany (~145 MB po dekompresji symbolowej)**. Regiony A/B = tablice/stoły (naprzemienne typy ramek + licznik col0), nie osobne kodowanie.
+- **ODRZUCONE:** (1) **XOR-16 PIXMA nie dotyczy DATA000** — brak powtarzalnych bloków 16B; autokorelacja p=16/32/64/256 identyczna → lokalność kolumn, nie keystream. (2) **Sort-map transpozycja zawodzi** — entropia rośnie 7.50–7.75, brak magiców; kolejność symboli codebooku per kolumna nieznana. (3) Standardowe kompresory — brak.
+- **Brak tabel codebook w PE** (.text/.rdata/.data, też permutacje alfabetów) → mapowanie algorytmiczne lub **po stronie drukarki** (dekoder prawdopodobnie w firmware drukarki, nie w aktualizatorze).
+- **GO warunkowe.** Algorytm do odtworzenia: per-kolumnowy codebook 4-bit→bajt + ramka [hdr4][body12]. **Następny krok:** known-plaintext na regionie B (~141.9–142.0 MB) — col0 monotoniczny licznik 8 stanów → naturalna kolejność symboli col0/col2; MI par kolumn (niezmiennicze względem permutacji codebooku) → sparowanie hi/lo; złożenie 16 tabel. Uzupełniająco: Ghidra/objdump pętli wysyłkowej `Printer Update.exe`.
+- **scan-pe (F4, wykonane; `local-data/firmware/scan-pe/report.md`):** zero sygnatur krypto (AES/SHA/MD5-init/CRC32/TEA/Blowfish/ChaCha/DES) w całym exe; 3 trafienia „zlib window” = fałszywe (tabele codepage CRT). Importy: brak crypt32/libcrypto/zlib; CryptoAPI tylko MD5 (hash). W `.text` ~0x115930 ręczny **Adler-32** (`div 65521`) → możliwe sumy adler w nagłówkach kontenera (kotwica walidacji dekodowania; `zlib.adler32`). DATA000 ≡ wnętrze .rsrc (@0x16FD1C), MD5000=MD5(DATA000). Potwierdza: dekoder po stronie drukarki, własny format (transpose/LZ-nibble + XOR/delta), nie szyfr blokowy. Sygnatura Thumb-decompressora dotyczy strony drukarki (ARM), nie exe x86.
+- Uwaga: szkielet dekodera z toru F5 (PIXMA XOR-16) wymaga adaptacji — część XOR-16 odrzucona; istotna jest struktura ramki i codebook nibble.
+
+### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
+- **Wejście = sekwencja przycisków panelu, NIE komenda USB** (lekcja G6020). Po wejściu USB re-enumeruje (normal PID → service PID); transport = **vendor control EP0 `0x41`/`0xC1`, ramka `[cmd][arg_hi][arg_lo][payload]` VERBATIM**; sesja z keyword; **commit liczników EEPROM przy czystym wyłączeniu przyciskiem Power** („accepted ≠ committed"). Konkretne bajty/PID/SR5 trzeba wywieść dla PRO-1000 (imagePROGRAF ≠ PIXMA); kształt protokołu prawdopodobnie wspólny.
+- **PRO-1000 combo nieopublikowane publicznie** — tylko płatny serwis QY8-13EZ-000 (Service Mode s.397, Cleaning s.458, Error List s.144). Społecznościowe kombinacje PIXMA niezweryfikowane (PRO-1000 nie ma Stop/Reset).
+- **PRO-4100 (potwierdzone, sibling):** OFF→Power→po logo 4 rogi ekranu→SERVICE: `SERVICE MODE / PRINTER STATUS / OTHER CONSUMABLES USAGE LOG / MAINTENANCE CARTRIDGE USAGE→RESET` — reset odpadu bez software'u. Architektura menu rodziny PRO.
+- **Service Tool v4718 (tabele) / v5610 (lista eBay zawiera Pro1000; działanie potwierdzone na PRO-300 z odczytem EEPROM)** — Windows+USB, jeden printer. ⚠️ Błędna wersja może **trwale zablokować service mode**; „nie aktualizuj FW, jeśli możesz wejść w service mode".
+- **B204 mechanicznie (potwierdzone wielokrotnie, 2026):** prawa osłona (2 wkręty z tyłu) → zębatka **CCW** → odblokowanie karetki.
+- Oficjalne serwisówki iPF publicznie na downloads.canon.com (HTTP 200 zweryfikowany): [iPF750 SM 11,5 MB](https://downloads.canon.com/bisg2017/manuals/ipf/imagePROGRAF_iPF750_SM_rev2_022717.pdf), [iPF785/780 Enhanced Service Mode 1,5 MB](https://downloads.canon.com/isg_guides/imagePROGRAF_iPF785_780_Service_Guide_SG00.pdf) — rodzinna procedura wejścia (power-on + 2 przyciski → „S" → SERVICE MODE) i testy (Purge/PG Check, Nozzle Check, CR Unlock, EEPROM/Memory CHK). Combo PRO-1000 do potwierdzenia.
+
+### 10.4a Wynik iPF service guide (🔥1, wykonane; raport: `local-data/service-guides/report.md`)
+- Pobrane oficjalne PDF (HTTP 200): `imagePROGRAF_iPF785_780_Service_Guide_SG00.pdf` (42 s.) + `imagePROGRAF_iPF750_SM_rev2_022717.pdf` (330 s., rodzina iPF650/655/750/755/760/765) → `local-data/service-guides/`. Tekst przez macOS PDFKit/JXA (model Flash nie czyta PDF bezpośrednio).
+- **Combo service-mode (iPF650/750/760, zweryfikowane w manualu, rozdz. 7.1.1):** Power OFF → włącz trzymając **[Load]+[Navigate]** do „Initializing" → **„S"** w rogu → **[Set./Adj. Menu]→OK→SERVICE MODE**. Exit=power off. Download mode=[Stop]+[Navigate]. Counter display (S/N+CNT) przez [Printer Info]→[System Info].
+- 🔥 **Liczniki COUNTER (odczyt):** **`PURGE CLN-A-1/2/3/6/7/10/11/15/16/17/TTL` + `CLN-M-1/4/5/6/TTL`** (auto/manual); `W-INK` (MC %); `INK-USE1/2`+`INK-EXC` (ml); `CARRIAGE` (PRINT/DRIVE h, CR COUNT/DIST kroki 210 mm, PRINT COUNT=kapowanie); `HEAD DOT CNT` (×10⁶); `PARTS CNT` (OK/W1≥90%/W2≥100% druk dalej/E≥100% stop); `EXCHANGE`/`CLEAR`. **PRINT INF** = log consumables (instalacje heada, CLN_A/B auto/manual, Recovery suction, refill log per chip, niedrożne dysze per wiersz, FW×3).
+- 🔥 **Typy czyszczeń (tab. 2-25, masy przybliżone):** CLN1 normal (~1 g), CLN2 ink-level, CLN3 initial filling (~50 g), CLN4/5 odpompowanie (~10–60 g), CLN6 strong (~5 g), CLN7 aging, CLN10/11 napełnienia, CLN15 dot-count suction, CLN16 agitacja osadu, CLN17 weak; wiping/idle ~0,013 g; MBK 0,5 g (X2).
+- 🔥 **Timingi (2-25):** kolor ≥720 h, czarny ≥3120–9360 h od CLN2/3/6/10; **agitacja co 96 h**; cap ≥1 h po specified dots; abort ≤72 h vs >72 h; przed drukiem <168 h capped; 3 min od cappowania, 0,5–3 h uncapped. MC waste liczony dotami: ostrzeżenie ~80%, blokada ~100%.
+- **Kody błędów (rozdz. 8):** Warning/Error/Service Call (service call przeżywa power-cycle, czyści się tylko startem w service mode); podsystem 84=MC, 80=head, 81/83=inktank, 01 jam, 03 cover, 06/32 media.
+- **Oficjalny serwis PRO-1000 NIE publiczny** (NDA w serwisach; płatne kopie nieoficjalne, odrzucone). Struktura PRO (Recovery Mode, Log Mode, Service Tool) potwierdzona w spisach qmanual. **Przenaszalność na PRO-1000 prawdopodobna, niepotwierdzona** (nowszy panel); combo/wartości do weryfikacji na żywym panelu. ⚠️ NIE wykonywać INITIALIZE (resetowalne: W-INK/PURGE/INK-USE CNT etc.) na PRO-1000 bez potwierdzenia.
+- Mapowanie CLN1–17 (iPF) ↔ IVEC regular/deep/choke (PRO-1000) — hipoteza do weryfikacji.
+
+### 10.5 Ilościowe zużycie konserwacji (społecznościowe, NIE dane serwisowe Canon; #3)
+| Zdarzenie | Zużycie | Wiarygodność |
+|---|---|---|
+| Initial fill/prime | ~480 ml (~50% zestawu 12×80 ml) | potwierdzone niezależnie (northlight) |
+| Pierwszy druk po >24 h | ~3 ml łącznie | wysoka (Keith Cooper, DPReview 4789971 / YouTube s-kUCUh57wY) |
+| Przerwa >6 h | ~2 g purge w MC | średnia (fredmiranda/Luminous 123022) |
+| Przerwa 43 h | 4,3 ml | średnia (Luminous MabeHall, Accounting ±10%) |
+| Cykl ~co 3 mies. (always-on) | ~50 ml | średnio-wysoka (Keith Cooper) |
+| Wyłączenie na ~tydzień → włączenie | 50–60 ml „mother-of-all dumps" | potwierdzone wielogłosowo (DPReview 4779644/4779207) |
+| MC-20 pojemność | ~250 ml (~230 g) | 3 zgodne szacunki |
+| Ekstremalny dump | 60–92 ml | sporne/outlier |
+| Udział konserwacji | „half the ink usage" | sporne/opinia |
+| Total druk+konserwacja | ~1,85 ml/ft² | średnia |
+
+Oficjalnie Canon: „System cleaning consumes a great amount of ink" (bg-045), bez liczb. Uwaga: „power clean ~100 ml" z northlight to historia Epson 4000, NIE PRO-1000. Wniosek dla H-PWR: wyłączenie na tydzień → duży dump; standby ogranicza dumpy (zgodne z canon.fi).
+
+### 10.6 Wersje firmware (#3)
+- **3.010** (oficjalnie, ~XII 2019, updater v2.5): limit długości 647,7→1200 mm, panoramic 21×59,4 cm, kategoria Baryta, No Colour Correction, rejestracje 25→35, wzmocnione security. Wysoka wiarygodność.
+- **3.020**: brak publicznych release notes; OTA/powiadomienie w drukarce; instalacje fabryczne.
+- **4.000**: OTA od ~2024; brak publicznych notes; część funkcji sieciowych wymaga „4.000 or later" (ART163414); instrukcje LCD dla „4.00 and later" (ART163261); urządzenia raportują 4.000 (SNMP). Panel update ART164218; drukarka 1 GB RAM, weryfikuje obraz FW.
+- palombian: FW update zniósł 30 mm marginesy Fine Art (pk 16743 post 143608) — niezweryfikowane co do wersji.
+
+### 10.7 Trop „Ian" — rozwiązany (potwierdzone, #3)
+Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-1000** (karta arcade Sega Model 3), „Ian" = **Ian Curtis (dukeeeey)**, współautor Supermodel (PR trzy/Supermodel #343, `Src/Pro1000/Pro1000.cpp`). Wpis awesome-REA „canon-pro-1000-firmware-emulation" cytujący ten tweet jako drukarkę Canon jest **błędnie osadzonym duplikatem/konflacją**. **Brak dowodów na RE Canon PRO-1000 przez „Iana"**; nisza imagePROGRAF-RE publicznie pusta (#1: zero projektów w awesome-reverse-engineered).
+
+### 10.8 Bariery dostępu i bezpieczeństwo (#3)
+- Czytelne: printerknowledge (wątki; wyszukiwarka forum 403 bez logowania → `site:`), Luminous Landscape, easyfixs, ij.manual.canon, canon.co.uk (Wayback), GitHub, fxtwitter (X), YouTube oEmbed.
+- Zablokowane: DPReview (browser challenge, wszystkie wątki; Wayback brak snapshotów), Facebook grupa 449458522354654 (login), Reddit (pusty shell/403), X direct/syndication (403; fxtwitter OK), canon-europe/ie/cna/support.usa/community.usa (401/403/JS), northlight (401), fredmiranda (403).
+- ⚠️ **Download-bait / potencjalnie złośliwe:** printerguider, printersmaster, wicreset, samehfix, resetmayin, ecrater („darmowy Service Tool/manual"). Nie pobierać plików z tych stron (PeterBJ: „Beware of malicious websites that claim to have the manual").
+
+### 10.9 Status torów po researchu
+- **D (sterownik lokalny): wykonane** (#2) — IVEC potwierdzony, słownik komend/kodów błędów/mediów wydobyty.
+- **R (research): wykonane** (#1/#3) — metoda dekodowania, service-mode, liczby zużycia, wersje FW, debunk „Ian".
+- **F (firmware offline): F1+F2 w toku** (Qwen Flash); F3–F8 zależne od wyniku.
+- **S (sieć read-only): do decyzji** — nowy kandydat: IVEC `GetStatus`/`GetCapability` (zgoda, bez wyzwalania czyszczeń).
+- **M (service mode): doprecyzowane** — combo PRO-1000 tylko w płatnym manualu; service tool ryzyko blokady; B204 mechanicznie; iPF guide publiczny.
+- **B (pomiary): po instalacji Shelly 2026-12-23.**
+
+## Źródła
+
+- [taktekhq/canon-ij-maint](https://github.com/taktekhq/canon-ij-maint) · [Jesssullivan/canon-megatank-reset](https://github.com/Jesssullivan/canon-megatank-reset) · [field guide](https://github.com/Jesssullivan/canon-megatank-reset/blob/main/docs/research/canon-service-mode-field-guide.md)
+- [leecher1337/pixma](https://github.com/leecher1337/pixma) · [pdrgds/pixma-rs](https://github.com/pdrgds/pixma-rs) · [alexgaoth/awesome-reverse-engineered](https://github.com/alexgaoth/awesome-reverse-engineered) · [Canon 25 projektów](https://awesome.alexgaoth.com/vendors/canon/)
+- [Pwn2Own Canon MF644Cdw](https://doar-e.github.io/blog/2022/06/11/pwn2own-2021-canon-imageclass-mf644cdw-writeup/) · [rizinorg/cutter](https://github.com/rizinorg/cutter) · [RUB-NDS/PRET](https://github.com/RUB-NDS/PRET)
+- [Service manual QY8-13EZ-000 (sdott-parts)](https://www.sdott-parts.com/canon-imageprograf-pro-1000-pro-500-service-and-parts-manual.html) · [DPReview service manual](https://www.dpreview.com/forums/threads/canon-imageprograf-pro-1000-service-manual-and-parts-manual.4711050/) · [Reddit service mode](https://www.reddit.com/r/printers/comments/1mncvd4/canon_pro1000_service_mode/)
+- [Canon ART168115 panel](https://support.usa.canon.com/kb/s/article/ART168115) · [ART164218 firmware z panelu](https://support.usa.canon.com/kb/s/article/ART164218) · [ErrorCode PRO-1000 2114](https://ij.manual.canon/ij/webmanual/ErrorCode/PRO-1000%20series/SK/ERR/2114.html) · [1270](https://ij.manual.canon/ij/webmanual/ErrorCode/PRO-1000%20series/UK/ERR/1270.html)
+- [REA case](https://github.com/songshikang0111/awesome-REA-cases/blob/main/cases/canon-pro-1000-firmware-emulation.md) · [droidzone/canong1000 PPD](https://github.com/droidzone/canong1000/blob/master/pixmag1000.ppd)

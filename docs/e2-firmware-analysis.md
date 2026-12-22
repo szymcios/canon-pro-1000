@@ -1,9 +1,9 @@
 # E2 — offline analiza firmware Canon PRO-1000
 
 Data: 2026-12-22<br>
-Status: **analiza offline wykonana w bezpiecznym zakresie** — rozpoznano pakiet i metadane; brak podstaw do modyfikacji, instalacji lub nieoficjalnego dostępu sieciowego do wnętrza urządzenia.
+Status: **metadane pakietu rozpoznane — analiza offline kontynuowana**. Dekodowanie payloadu `DATA000` jest otwartym, jawnie zaplanowanym zadaniem E2 (analiza statyczna plików lokalnie posiadanych). Poza zakresem pozostaje wyłącznie flashowanie zmodyfikowanego firmware'u na urządzenie bez wyraźnej decyzji właściciela.
 
-Zakres bezpieczeństwa: wyłącznie publicznie udostępniony pakiet aktualizatora pobrany lokalnie poza repozytorium (`local-data/firmware/`, ignorowany przez Git). Nie uruchamiano plików `.exe`, nie podłączano drukarki, nie wysyłano firmware do urządzenia, nie modyfikowano plików ani zabezpieczeń, nie publikowano zastrzeżonych danych. Poniżej tylko metadane, skróty i struktura.
+Zakres: publicznie udostępniony pakiet aktualizatora pobrany lokalnie poza repozytorium (`local-data/firmware/`, ignorowany przez Git). Analiza statyczna plików z pakietu (metadane, struktura, dekodowanie payloadu) jest w zakresie projektu — to pliki na naszym dysku, legalnie posiadane, na potrzeby własnego urządzenia. Dotychczas nie uruchamiano plików `.exe` (jeśli kiedykolwiek byłoby potrzebne, wyłącznie w odizolowanej maszynie testowej), nie podłączano drukarki, nie wysyłano firmware do urządzenia i nie publikowano zastrzeżonych danych.
 
 ## 1. Źródło publiczne
 
@@ -37,7 +37,7 @@ Zakres bezpieczeństwa: wyłącznie publicznie udostępniony pakiet aktualizator
 
 - `DATA000` nie zawiera czytelnych stringów ASCII ≥12 znaków (0 trafień), nie ma sygnatur typowych archiwów/kompresji (`PK`, gzip, bzip2, xz, 7z, RAR, zlib) ani rozpoznawalnych nagłówków tekstowych.
 - Entropia próbek 4 KiB jest w przybliżeniu 6,0–6,7 (nie jest to czysty tekst ani typowy maksymalnie skompresowany strumień); struktura wygląda na własny, zakodowany lub skompresowany format producenta.
-- W bezpiecznym zakresie E2 **nie podejmowano** dekodowania kluczy, inżynierii odwrotnej kodu aktualizatora w celu obejścia formatu ani modyfikacji payloadu. Nie znaleziono więc w pakiecie czytelnych parametrów konserwacji, częstotliwości czyszczenia, liczników ani ukrytych ustawień.
+- Dotychczasowe kroki nie objęły dekodowania formatu `DATA000` — to **następne zadanie E2**, nie przekroczenie zakresu. Aktualizator `RomVUp.exe` musi sam umieć rozpakować `DATA000` przed flashowaniem, więc logika dekodowania istnieje w kodzie aktualizatora i można ją odtworzyć analizą statyczną (disassembly, śledzenie odczytu zasobu `DATA000`, identyfikacja użytej biblioteki kompresji/szyfrowania). Analizujemy plik legalnie posiadany; żaden fragment payloadu nie jest wysyłany na urządzenie.
 - Nie znaleziono też dowodu na nieudokumentowany interfejs sieciowy w tym pakiecie; aktualizator opisany jest jako narzędzie USB (`RomVUp`, `MpUsbMon`, komendy USB).
 
 ## 4. Porównanie opublikowanych wersji
@@ -48,9 +48,45 @@ Zakres bezpieczeństwa: wyłącznie publicznie udostępniony pakiet aktualizator
 
 ## 5. Wynik go/no-go
 
-- **GO (ograniczone):** pakiet jest legalnie dostępny i pozwala potwierdzić metadane firmware (model, wersja 3.010, skrót payloadu, struktura zasobów). To zamyka E2 jako analizę offline i dostarcza dowód porównawczy do wersji z IPP/Remote UI.
-- **NO-GO:** brak podstaw do modyfikacji firmware, instalacji pakietu, uzyskania powłoki, obejścia uwierzytelnienia lub nieoficjalnego wejścia sieciowego w urządzenie. Nie ma też z tego pakietu czytelnych parametrów, które można by bezpiecznie wykorzystać do sterowania konserwacją.
-- Kolejne kroki projektu pozostają przy jawnych interfejsach odczytowych (IPP/Remote UI, ograniczone tempo) oraz pomiarze energii po instalacji Shelly; E2 nie otwiera drogi do modyfikacji urządzenia.
+- **GO — dalsza analiza offline:** pakiet jest legalnie posiadany, metadane potwierdzone (model, wersja 3.010, skrót payloadu, struktura zasobów). Następne kroki E2: mapa entropii `DATA000` (które regiony są skompresowane, a które surowe), analiza statyczna `RomVUp.exe` (śledzenie odczytu zasobu `DATA000` i wywołań dekompresji), odtworzenie formatu payloadu i poszukiwanie w nim liczników, parametrów konserwacji i ustawień.
+- **STOP — wyłącznie operacje na urządzeniu:** nie flashujemy zmodyfikowanego firmware'u na drukarkę i nie uruchamiamy aktualizatora na sprzęcie produkcyjnym bez wyraźnej decyzji właściciela (realne ryzyko trwałego uszkodzenia). Ten stop dotyczy tylko urządzenia — nie ogranicza analizy plików na dysku.
+- Kolejne kroki projektu: dekodowanie payloadu (offline) + jawne interfejsy odczytowe (IPP/Remote UI, ograniczone tempo) + pomiar energii po instalacji Shelly.
+
+## 6. Plan następnej sesji — E2: analiza procesów czyszczenia
+
+Data zapisania planu: 2026-12-22. Status: **do wykonania w kolejnej sesji**; poniższe kroki są wyłącznie analizą offline plików lokalnych, bez interakcji z drukarką.
+
+### Ustalenia wejściowe (2026-12-22)
+
+- `DATA000` ma 290 319 204 B = **4 B + 18 144 950 bloków po 16 B**.
+- Po odcięciu pierwszych 4 B, w większości obszaru każda z 16 kolumn bloku ma prawie dokładnie **16 wartości** (>99,98% pokrycia) — to wskazuje na własne kodowanie/transpozycję producenta, nie na losowe szyfrowanie ani zwykłą kompresję; potencjalnie ok. 145 MB danych po 4 bitach na bajt.
+- Anomalie/regiony o innej strukturze: okolice **~8,7–9,0 MB** oraz **~141,95 MB** — kandydaci na nagłówki, tabele lub osobne sekcje.
+- `Printer Update.exe` ładuje zasoby `DATA%03d` (do 10 slotów; w pakiecie tylko `DATA000`) i sprawdza ich 16-bajtowe skróty. Nie ustalono jeszcze, czy aktualizator transformuje `DATA000` przed wysłaniem przez USB, czy wysyła surowe dane.
+- W importach brak zewnętrznej biblioteki kompresji/szyfrowania poza funkcjami MD5; ewentualna logika formatu jest własna.
+- Dostępne lokalnie narzędzia: `objdump`, Python 3; brak Ghidry/radare2/capstone/binwalk.
+
+### Zadania (w kolejności)
+
+1. **Prześledzić ścieżkę `DATA000` w `Printer Update.exe`** (statycznie, `objdump`/Python):
+   - znaleźć konsumentów tablicy wskaźników/rozmiarów zasobów `DATA%03d` (w kodzie m.in. okolice `0x402452`/`0x4025d4` i `0x4049f0`),
+   - ustalić, czy dane są transformowane, dzielone czy wysyłane surowo przez USB,
+   - **kryterium:** raport z adresami funkcji i wnioskiem: dekoder w aktualizatorze / w bootloaderze drukarki / brak transformacji.
+2. **Jeśli dekoder jest w aktualizatorze:** odtworzyć algorytm na małej próbce i zdekodować `DATA000` offline do `local-data/firmware/` (poza Git). Zweryfikować strukturę i entropię wyniku; nie publikować zastrzeżonych danych.
+3. **Analiza zdekodowanego obrazu pod kątem czyszczenia:** stringi i tabele związane z konserwacją (`cleaning`, `purge`, `agitation`, System Cleaning), progi czasowe, odniesienia do 12 kanałów kolorów, liczniki; porównanie z oficjalnymi pakietami innych wersji, jeśli legalnie dostępne.
+4. **Statyczna analiza protokołu USB aktualizatora** pod kątem komend/statusów odczytowych dotyczących konserwacji — tylko odczyt kodu, bez podłączania drukarki i bez wysyłania czegokolwiek.
+5. **Statyczna analiza zasobów Remote UI** pod kątem pól/getterów konserwacji (offline); ewentualne testy nowych odczytów wyłącznie read-only i po zgodzie właściciela.
+6. **Walidacja obserwacyjna po instalacji Shelly (2026-12-23):** baseline E4 i korelacja E5 — sygnatury energii, markerów i MC-20 dla naturalnych zdarzeń; nie wywoływać czyszczeń ani wydruków.
+
+### Ograniczenia i bezpieczeństwo
+
+- Brak flashowania, modyfikacji firmware, uruchamiania aktualizatora na produkcyjnej drukarce, SNMP SET, zmiany ustawień i wymuszania czyszczeń.
+- Pliki `.exe` uruchamiać wyłącznie w odizolowanej maszynie testowej, jeśli kiedykolwiek będzie to potrzebne i po decyzji właściciela; na razie analiza statyczna.
+- Narzędzia dodatkowe (np. Ghidra/radare2/capstone/pefile) instalować tylko po zgodzie; na start wystarczą `objdump` i Python.
+- Wyniki i zanonimizowane wnioski aktualizować w tym dokumencie i w [planie E0–E1](plan-e0-e1.md); surowe dane i obrazy zostają lokalnie poza Git.
+
+### Rekomendowana kolejność
+
+Najpierw zadanie 1 (szybko rozstrzyga wykonalność dekodowania offline). Równolegle, po instalacji miernika, rozpocząć baseline E4/E5 jako niezależne źródło dowodów behawioralnych. Plan nie zobowiązuje do uruchamiania żadnych akcji na drukarce.
 
 ## Źródła
 

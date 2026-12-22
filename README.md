@@ -141,7 +141,7 @@ Koordynator scala wyniki; nie mnoży osobnych globalnych instrukcji projektu. Po
 
 ## 8. Najbliższy krok
 
-**Bieżąca lista wykonawcza:** [Plan E0–E1 — dostęp i inwentaryzacja danych](docs/plan-e0-e1.md). Status szczegółowych zadań i kryteria ukończenia utrzymujemy w tym dokumencie. Wyniki odczytu i raport E1.6: [Inwentaryzacja E1.1–E1.6 — Remote UI, IPP i wybór źródeł](docs/inventory-e1.md).
+**Bieżąca lista wykonawcza:** [Plan E0–E1 — dostęp i inwentaryzacja danych](docs/plan-e0-e1.md). Status szczegółowych zadań i kryteria ukończenia utrzymujemy w tym dokumencie. Wyniki odczytu i raport E1.6: [Inwentaryzacja E1.1–E1.6 — Remote UI, IPP i wybór źródeł](docs/inventory-e1.md). Plan przekrojowy wiedzy o czyszczeniach (research + firmware offline + sterownik + sieć read-only + service mode + pomiary): [Plan badań nad czyszczeniami](docs/plan-cleaning-research.md).
 
 Etapy E0–E1 są w toku: E1.5 wykonane (obserwacja właściciela przy pojedynczym zapytaniu IPP: ekran się nie załączył, brak dźwięków), E1.6 wykonane, prototyp E3 offline wykonany: [E3 — prototyp kolektora i pomiaru energii](docs/e3-prototype.md). Zakupiono Shelly Plug PM Gen3 (jeszcze nieinstalowany; wyłącznie monitorowanie, bez sterowania przekaźnikiem). Następny krok: E2 offline (analiza publicznego firmware) i E0.4/E0.6; po instalacji Shelly — test odczytu energii i przygotowanie E4 (baseline 14–30 dni). Cykliczne odpytywanie drukarki (A5) pozostaje nieuruchomione do decyzji właściciela. Nie podejmować żadnej automatycznej akcji wydrukowania lub zmiany konfiguracji.
 
