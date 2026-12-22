@@ -1,12 +1,12 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 rozpoczęty; sieć gościnna skonfigurowana, brak potwierdzonego dostępu z sieci głównej; E1 oczekuje na potwierdzenie dostępności**  
+Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1 rozpoczęty wstępnym odczytem IPP, oczekuje na inwentaryzację Remote UI i dostęp z NAS**  
 Dokument nadrzędny: [plan projektu](../README.md).
 
 ## Cel i aktualny stan
 
-Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Nie potwierdzono jeszcze dostępu z głównej sieci, NAS, odczytów, wersji firmware ani historii zadań. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Diagnostyka sieci z 2026-12-22 (poniżej) nie wykryła drukarki z głównej sieci; wskazuje na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
+Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Dostęp z głównej sieci został potwierdzony w ponownej diagnostyce z 2026-12-22: drukarka odpowiada na Remote UI i IPP. Nie potwierdzono jeszcze dostępu z NAS, pełnej inwentaryzacji Remote UI, wersji firmware ani historii zadań. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Wcześniejsza diagnostyka z tego samego dnia (poniżej) nie wykryła drukarki z głównej sieci; wskazywała na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
 
 Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-1000 lokalnie, zanim wybierzemy technologię kolektora i sposób wykrywania czyszczeń. To nie jest jeszcze etap optymalizacji konserwacji ani automatycznego drukowania.
 
@@ -14,14 +14,14 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 
 | ID | Zadanie | Odpowiedzialność | Status | Kryterium ukończenia |
 |---|---|---|---|---|
-| E0.1 | Potwierdzić stan WLAN i IPv4 na LCD | Właściciel | Do wykonania | Połączenie aktywne i adres IPv4 przydzielony |
-| E0.2 | Wejść na Remote UI z Maca lub iPhone'a w głównej sieci | Właściciel | Do wykonania | Panel odpowiada; zanotowany wynik bez zmian ustawień |
-| E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Zależne od E0.2 | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
-| E0.4 | Inwentaryzacja egzemplarza i stanu początkowego | Właściciel + agent | Zależne od E0.2 | Model, firmware, stan zasilania, dostępne ustawienia konserwacji odczytane lub oznaczone jako niedostępne |
-| E0.5 | Porównać widoczność drukarki z sieci głównej i gościnnej | Właściciel + agent | Do wykonania | Jednoznaczny wynik: brak połączenia drukarki, izolacja sieci albo działający dostęp; bez zmian konfiguracji routera |
-| E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Zależne od E0 | Lista ekranów, pól i rzeczywistych odczytów |
-| E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Zależne od E0 | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
-| E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zależne od E0 | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
+| E0.1 | Potwierdzić stan WLAN i IPv4 na LCD | Właściciel | Częściowo — sieć działa, brak odczytu z LCD | Połączenie aktywne i adres IPv4 przydzielony |
+| E0.2 | Wejść na Remote UI z Maca lub iPhone'a w głównej sieci | Właściciel | Potwierdzone wstępnie (2026-12-22) — HTTP 200 z głównej sieci | Panel odpowiada; zanotowany wynik bez zmian ustawień |
+| E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Do wykonania | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
+| E0.4 | Inwentaryzacja egzemplarza i stanu początkowego | Właściciel + agent | Częściowo — model potwierdzony przez IPP; brak firmware i pełnego stanu początkowego | Model, firmware, stan zasilania, dostępne ustawienia konserwacji odczytane lub oznaczone jako niedostępne |
+| E0.5 | Porównać widoczność drukarki z sieci głównej i gościnnej | Właściciel + agent | Wykonane (2026-12-22) — drukarka widoczna i osiągalna z głównej sieci; most niepotrzebny | Jednoznaczny wynik: brak połączenia drukarki, izolacja sieci albo działający dostęp; bez zmian konfiguracji routera |
+| E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Do wykonania | Lista ekranów, pól i rzeczywistych odczytów |
+| E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Częściowo wykonane (2026-12-22) — pojedynczy Get-Printer-Attributes zwrócił successful-ok | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
+| E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zablokowane (2026-12-22) — port SNMP zamknięty/filtrowany; bez zmian konfiguracji | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
 | E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Zależne od E0 | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
 | E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Zależne od E1.1–E1.3 | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
 | E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Zależne od E1.1–E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
@@ -55,6 +55,19 @@ Opcje docelowe (od najprostszej, do decyzji właściciela):
 4. **Wąski most/proxy na hoście z dwoma interfejsami** (np. Raspberry Pi/mini PC): Ethernet w sieci głównej + Wi-Fi jako klient sieci gościnnej, forwarding/NAT i firewall tylko dla adresu IP drukarki i portów 631/9100/80/443/161, opcjonalnie reflektor mDNS; w CUPS drukarka po stałym IP. Albo prostszy wariant: kolektor w sieci gościnnej wysyła dane do głównej sieci, jeśli nie jest potrzebny wydruk z sieci głównej.
 
 Następny krok: E0.1 (stan WLAN i IPv4 z LCD) oraz E0.5 (skan z sieci gościnnej i porównanie z główną). Jeśli drukarka pojawi się tylko w sieci gościnnej, izolacja zostanie potwierdzona.
+
+### Aktualizacja po ponownym skanie (2026-12-22)
+
+Po zmianie po stronie otoczenia sieciowego drukarka stała się widoczna z głównej sieci. Poniższe ustalenia są wyłącznie z odczytu; nie zmieniano ustawień routera ani drukarki i nie wysłano żadnego zadania druku:
+
+- Drukarka pojawiła się w tablicy ARP komputera diagnostycznego (adres sprzętowy zgodny z identyfikatorem urządzenia) oraz w ogłoszeniu Bonjour `_canon-bjnp1._tcp` jako `Canon PRO-1000 series`.
+- Remote UI odpowiada z głównej sieci: `HTTP 200 OK` na porcie 80 (nagłówek serwera Canona), port 443 również otwarty.
+- Otwarte porty: 80 (HTTP), 443 (HTTPS), 631 (IPP), 515 (LPD), 9100 (RAW). Port 161 (SNMP) jest zamknięty lub filtrowany; nie próbowano go otwierać.
+- Pojedyncze zapytanie `Get-Printer-Attributes` na `ipp://<adres>/ipp/print` zwróciło `successful-ok`: model `Canon PRO-1000 series`, nazwa `PRO-1000 series`, stan `idle`, przyczyny stanu `marker-supply-low-warning` i `marker-waste-almost-full-warning` (ostrzeżenie o niskim poziomie materiału eksploatacyjnego i prawie pełnej kasecie odpadowej).
+- ICMP (ping) nie odpowiada, mimo że HTTP/IPP działają — prawdopodobnie jest blokowany przez drukarkę; nie jest to błąd sieci.
+- Istniejąca kolejka CUPS skonfigurowana przez Bonjour `_ipps._tcp` nadal pokazuje `Offline`; bezpośredni IPP po IPv4 działa. Do decyzji później: przełączyć kolejkę na stały adres IPP albo poczekać na poprawę ogłoszeń Bonjour.
+
+Wniosek: główna przyczyna braku widoczności (izolacja gości lub brak połączenia) już nie występuje w bieżącym stanie. Warianty mostu/proxy z poprzedniej sekcji pozostają planem awaryjnym i nie są potrzebne, dopóki drukarka jest osiągalna z głównej sieci. Ryzyko: adres IPv4 może się zmienić po restarcie DHCP — warto rozważyć rezerwację DHCP, ale to zmiana konfiguracji po decyzji właściciela.
 
 ## Zakres inwentaryzacji danych E1
 
