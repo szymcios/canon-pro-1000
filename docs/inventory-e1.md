@@ -1,7 +1,7 @@
 # E1 — wstępna inwentaryzacja danych: Remote UI i IPP
 
 Data: 2026-12-22  
-Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.3 zablokowane (SNMP niedostępny)**  
+Status: **E1.1 wykonane (pełne menu i odczyty Remote UI); E1.2 wykonane (pojedynczy pełny odczyt IPP); E1.4 częściowo (pełna historia Remote UI + audyt Accounting Manager; brak eksportu CSV); E1.3 zablokowane (SNMP niedostępny)**  
 Dokument nadrzędny: [plan projektu](../README.md) · [plan wykonawczy E0–E1](plan-e0-e1.md).
 
 Zakres: wyłącznie odczyt z głównej sieci. Do przeglądu menu i odczytów użyto standardowej sesji Remote UI w trybie użytkownika zarządzającego, bez podawania lub zapisywania haseł; sesja została wylogowana. Nie zmieniano ustawień drukarki, nie wysłano zadania druku ani nie uruchomiono czyszczenia. Surowe odpowiedzi (zawierające adresy, nazwy dokumentów i identyfikatory) pozostały lokalnie poza repozytorium; poniżej wyłącznie zanonimizowane metadane i odczyty.
@@ -150,10 +150,51 @@ W odpowiedzi `Get-Printer-Attributes` nie ma jawnych pól dotyczących:
 
 Dostępne są jedynie bieżące poziomy markerów, stan urządzenia, konfiguracja mediów i możliwości druku. Historia zadań i ewentualne estymaty zużycia wymagają odrębnego źródła (Accounting Manager, Remote UI po logowaniu, dziennik lokalny/SNMP jeśli kiedyś dostępny).
 
+## E1.4 — Historia zadań i Canon Accounting Manager
+
+### Pełny odczyt historii zadań z Remote UI
+
+Pobrano wszystkie strony historii przez `job_log_data.cgi` (`GETINFO=0&JOB_LOG_NUM=0,10,20,30,40`; strona 50 zwraca ponownie ostatnie 7 wpisów, co potwierdza brak dalszych danych). Łącznie: **47 unikalnych wpisów** (każdy wpis ma identyczny zestaw 25 pól). Odczyt był wyłącznie GETINFO; sesja została wylogowana.
+
+Pola jednego wpisu: `START_TIME`, `END_TIME`, `STATUS`, `MEDIA_TYPE`, `MEDIA_TYPE_VALID`, `MEDIA_SIZE`, `MEDIA_FORM`, `QUALITY`, `COMP_IMPRESSION`, `USED_AREA`, `TOTAL_INK` oraz 12 pól kolorów (`InkPmz`, `InkRed`, `InkCia`, `InkPgy`, `InkMbk`, `InkPbk`, `InkBlu`, `InkCop`, `InkGry`, `InkYel`, `InkMaz`, `InkPci`); ponadto `DOC` i `USER` (wartości pominięte w repozytorium).
+
+| Miara | Wartość |
+|---|---|
+| Liczba wpisów | 47 (37 `OK`, 10 `CANCEL`) |
+| Zakres czasu | 01/07/2026 16:06:26 – 24/11/2026 22:12:17 |
+| Statusy anulowane | 10 wpisów z `TOTAL_INK = 0`; `USED_AREA` łącznie 2492 (max 623) — nie zakładać braku zużycia papieru/przygotowania |
+| Statusy OK | 37 wpisów; `TOTAL_INK` łącznie 27,046 ml; min 0,161 ml, max 2,658 ml, średnio 0,731 ml |
+| Media × rozmiar | Matte A4 17, Pro Luster A5 15, Pro Luster A4 7, Matte A3 3, Matte A2 3, Pro Luster A2 2 |
+| Jakość (kody) | `2` — 25 wpisów, `3` — 22 wpisy (znaczenie kodów do potwierdzenia) |
+| Miesiące | 2026-07: 33 zadania (24 OK, 17,795 ml); 2026-08: 4 (3 OK, 2,034 ml); 2026-09: 7 (7 OK, 2,904 ml); 2026-11: 3 (3 OK, 4,313 ml) |
+| `USED_AREA` dla OK | min 310, max 2494, suma 27 087 |
+| Anulowane daty | 01/07/2026–21/08/2026 |
+
+Sumy zużycia kolorów w 47 wpisach (`TOTAL_INK` = suma pól kolorów dla każdego wpisu; maks. różnica 0,000):
+
+| Pole | Suma [ml] | Pole | Suma [ml] |
+|---|---:|---|---:|
+| `InkPmz` (PM) | 1,412 | `InkPbk` (PBK) | 1,752 |
+| `InkRed` (R) | 1,196 | `InkBlu` (B) | 1,743 |
+| `InkCia` (C) | 1,995 | `InkCop` (CO) | 3,969 |
+| `InkPgy` (PGY) | 1,640 | `InkGry` (GY) | 2,709 |
+| `InkMbk` (MBK) | 5,570 | `InkYel` (Y) | 3,251 |
+| `InkPci` (PC) | 0,849 | `InkMaz` (M) | 0,960 |
+
+Retencja: zaobserwowano 47 wpisów od 01/07/2026 do 24/11/2026; brak dowodu na automatyczne usuwanie starszych wpisów ani na limit pojemności. Pełna historia jest dostępna w Remote UI po zalogowaniu; nie ma osobnego ekranu czyszczeń.
+
+### Canon Accounting Manager
+
+- Aplikacja jest zainstalowana lokalnie (Canon Utilities → Accounting Manager, wersja `1.6.7`); posiada istniejący lokalny magazyn job log (`joblog/*.jld`, `fieldSetList`, `joblogDbSet`) oraz plik ustawień użytkownika z konfiguracją kolumn. Nie uruchamiano aplikacji, nie eksportowano danych i nie zmieniano konfiguracji.
+- Funkcje potwierdzone w zasobach aplikacji: `Export…`, `Import…`, `Job Log Management` (eksport/import/przenoszenie/usuwanie), filtrowanie job logów, `Scheduled Acquisition` (zaplanowane pobieranie job logów), `Scheduled Export of Cost Data`, `CSV Settings`, `All Periods` i wybór okresu.
+- Dostępne kolumny pól (z konfiguracji): Document Name, Account ID, Owner, Printer Name, Print Job Start Time, Print Time, Printing Results, Media Type, Printer Paper Size, Ink Consumed [ml], Paper Consumed [square meter], Paper Width/Height [cm], Cost, koszty jednostkowe, kolory tuszu i in.
+- Możliwość korelacji: Remote UI i Accounting Manager opisują te same zadania (czas startu/końca, status, medium, rozmiar, `TOTAL_INK`/zużycie na kolory); Accounting Manager dodaje m.in. papier w m², koszty, Account ID i jednostki kosztów. Klucz korelacji: `START_TIME` + `END_TIME` + medium + `TOTAL_INK` (do potwierdzenia po eksporcie CSV przez właściciela). Nie wykonano eksportu CSV ani nie porównywano rekordów 1:1 — to zadanie właściciela w aplikacji lub kolejny krok E1.4.
+
 ## Wnioski i ograniczenia
 
 - E1.1 dostarcza strukturę menu i odczyty tylko-do-odczytu, w tym historię zadań z rozbiciem na kolory/tusze; nie ujawnia licznika czyszczeń ani częstotliwości system cleaning.
 - E1.2 daje stabilny, jednorazowy zestaw pól do kolektora: stan, przyczyny stanu, poziomy markerów, model i firmware.
 - `printer-state-reasons` oraz `marker-levels` są spójne między IPP i publicznym Remote UI — dobra podstawa do prostej walidacji krzyżowej.
 - Brak SNMP (port 161 zamknięty/filtrowany) i brak liczników konserwacji w IPP oznacza, że do wykrywania czyszczeń nie wystarczy polling IPP; trzeba zaprojektować E1.4/E1.5 wokół Remote UI po zalogowaniu, Accounting Managera i lokalnej obserwacji.
-- Odczyt wykonano raz; wpływ pojedynczego zapytania na stan czuwania i ewentualne wybudzenie drukarki wymaga osobnej obserwacji (E1.5).
+- E1.4: historia Remote UI zawiera 47 wpisów (37 OK, 10 CANCEL) z pełnym rozbiciem na kolory; anulowane wpisy mają `TOTAL_INK = 0`, ale niezerowe `USED_AREA`. Accounting Manager jest zainstalowany i ma funkcje eksportu/CSV; brak jeszcze eksportu do porównania.
+- Odczyt wykonano jednorazowo; wpływ pojedynczego zapytania na stan czuwania i ewentualne wybudzenie drukarki wymaga osobnej obserwacji (E1.5).

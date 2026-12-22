@@ -1,12 +1,12 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1 i E1.2 wykonane; E1.3 zablokowane (SNMP niedostępny); następne E0.3 (NAS) i E1.4 (historia/Accounting Manager)**  
-Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.2](inventory-e1.md).
+Status: **E0 w toku — dostęp z głównej sieci potwierdzony; E1.1 i E1.2 wykonane; E1.4 częściowo (pełna historia Remote UI + audyt Accounting Manager, brak eksportu CSV); E1.3 zablokowane (SNMP niedostępny); następne E0.3 (NAS) i E1.5 (wpływ odpytywania)**  
+Dokument nadrzędny: [plan projektu](../README.md) · [inwentaryzacja E1.1–E1.4](inventory-e1.md).
 
 ## Cel i aktualny stan
 
-Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Dostęp z głównej sieci został potwierdzony w ponownej diagnostyce z 2026-12-22: drukarka odpowiada na Remote UI i IPP. Inwentaryzacja E1.1–E1.2 jest w [docs/inventory-e1.md](inventory-e1.md): potwierdzono model `Canon PRO-1000 series` i firmware `3.010`, pełne menu Remote UI z ekranami statusu, ustawień, systemu, LAN, historii zadań i błędów oraz pełny zestaw atrybutów IPP `Get-Printer-Attributes` (stan `idle`, poziomy 12 tuszy i MC, ostrzeżenia). Historia zadań jest dostępna w Remote UI (47 wpisów łącznie, pierwsza strona 10 odczytana; w tym rozbicie zużycia na 12 kolorów i `TOTAL_INK`). Nie potwierdzono jeszcze dostępu z NAS, pełnej analizy historii/Accounting Managera (E1.4) ani wpływu odpytywania (E1.5). Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Wcześniejsza diagnostyka z tego samego dnia (poniżej) nie wykryła drukarki z głównej sieci; wskazywała na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
+Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Dostęp z głównej sieci został potwierdzony w ponownej diagnostyce z 2026-12-22: drukarka odpowiada na Remote UI i IPP. Inwentaryzacja E1.1–E1.4 jest w [docs/inventory-e1.md](inventory-e1.md): potwierdzono model `Canon PRO-1000 series` i firmware `3.010`, pełne menu Remote UI z ekranami statusu, ustawień, systemu, LAN, historii zadań i błędów oraz pełny zestaw atrybutów IPP `Get-Printer-Attributes` (stan `idle`, poziomy 12 tuszy i MC, ostrzeżenia). Pełna historia zadań z Remote UI to 47 wpisów (37 `OK`, 10 `CANCEL`, zakres 01/07/2026–24/11/2026, łącznie 27,046 ml dla OK, rozbicie na 12 kolorów). Canon Accounting Manager jest zainstalowany (wersja 1.6.7) i ma funkcje eksportu/CSV oraz zaplanowanego pobierania; brak jeszcze eksportu CSV do porównania. Nie potwierdzono jeszcze dostępu z NAS ani wpływu odpytywania (E1.5). Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Wcześniejsza diagnostyka z tego samego dnia (poniżej) nie wykryła drukarki z głównej sieci; wskazywała na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
 
 Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-1000 lokalnie, zanim wybierzemy technologię kolektora i sposób wykrywania czyszczeń. To nie jest jeszcze etap optymalizacji konserwacji ani automatycznego drukowania.
 
@@ -22,7 +22,7 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 | E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Wykonane (2026-12-22) — pełne menu i odczyty tylko-do-odczytu (status, system, LAN, historia zadań i błędów, ustawienia); sesja wylogowana | Lista ekranów, pól i rzeczywistych odczytów |
 | E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Wykonane (2026-12-22) — pojedynczy pełny Get-Printer-Attributes zwrócił successful-ok; brak zadania druku | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
 | E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zablokowane (2026-12-22) — port SNMP zamknięty/filtrowany; bez zmian konfiguracji | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
-| E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Do wykonania — wstępnie potwierdzono historię Remote UI (47 wpisów, pierwsza strona odczytana); pełna analiza i Accounting Manager przed nami | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
+| E1.4 | Historia zadań, Canon Accounting Manager | Agent lokalny / właściciel | Częściowo wykonane (2026-12-22) — pełna historia Remote UI (47 wpisów) przeanalizowana; Accounting Manager 1.6.7 zainstalowany, magazyn i funkcje eksportu potwierdzone; brak eksportu CSV do porównania | Ustalenie pól, retencji, eksportu i możliwości korelacji rzeczywistych zadań |
 | E1.5 | Ocena wpływu zapytań | Agent lokalny / właściciel | Zależne od E1.1–E1.3 | Obserwacja naturalnego czuwania i pojedynczego odczytu; brak nieuzasadnionego wzbudzania urządzenia |
 | E1.6 | Raport i wybór minimalnego zestawu źródeł | Koordynator | Zależne od E1.1–E1.5 | Macierz dostępności danych, ograniczenia i rekomendacja E3 |
 
@@ -112,3 +112,20 @@ Po zakończeniu E1 wybrać najmniejszy zestaw źródeł. Preferowane rozwiązani
 - [Canon Accounting Manager – funkcje](https://ij.manual.canon/ij/webmanual/AccountingManager/W/1.0/EN/ACM/tp183002.html)
 
 Aktualizować statusy w tym dokumencie wyłącznie na podstawie potwierdzonych wyników. Główny README zachowuje plan przekrojowy; niniejszy dokument stanowi bieżącą listę wykonawczą E0–E1.
+
+## Automatyzacja odczytu — skrypty lokalne (bez zużywania tokenów LLM)
+
+Cel: wszystkie powtarzalne odczyty (IPP, gettery Remote UI, historia zadań, ewentualnie SNMP jeśli w przyszłości dostępny) wykonują deterministyczne skrypty lokalne. LLM nie jest w pętli odczytu ani monitorowania i nie zużywa tokenów na rutynowe zbieranie danych. Skrypty są wyłącznie do odczytu (GET/`GETINFO=0`; bez setterów, zadań druku, czyszczenia i zmian konfiguracji), z limitami czasu, logowaniem błędów i bez sekretów w plikach.
+
+Zadania (status: do zaplanowania po zakończeniu E1; szczegóły techniczne ustalić przed E3):
+
+| ID | Zadanie | Kryterium ukończenia |
+|---|---|---|
+| A1 | Skrypt IPP: odczyt `Get-Printer-Attributes` → JSON/CSV (stan, przyczyny, markery, firmware, możliwości) | Powtarzalny wynik bez zadania druku; obsługa błędów i timeoutów |
+| A2 | Skrypt Remote UI: standardowa sesja, wyłącznie gettery `GETINFO=0` (status, system, LAN, ustawienia, historia błędów), automatyczne wylogowanie, redakcja identyfikatorów | Zebranie potwierdzonych pól bez setterów; brak sekretów i identyfikatorów w wynikach repo |
+| A3 | Skrypt historii zadań: stronicowany odczyt `job_log_data.cgi` → CSV/JSON (czas, status, medium, `TOTAL_INK`, 12 kolorów; `DOC`/`USER` pomijane lub anonimizowane) | Pełna historia z agregacjami dziennymi/tygodniowymi; zgodność z E1.4 |
+| A4 | Testy na zanonimizowanych próbkach i tryb dry-run bez sieci; wykrywanie zmian schematu odpowiedzi | Testy jednostkowe parserów XML/JSON i scenariuszy błędów |
+| A5 | Cykliczne uruchamianie (launchd/cron) dopiero po E1.5 i osobnej decyzji właściciela | Do decyzji wyłącznie ręczne, jednorazowe uruchomienia |
+| A6 | Wyniki lokalnie poza repozytorium; do repo trafiają kod, testy i zanonimizowane podsumowania | Brak prywatnych danych w historii Git |
+
+Kryterium ukończenia całego bloku: jeden zestaw skryptów CLI odczytujących wszystkie potwierdzone źródła bez udziału LLM, z testami, logami, redakcją danych wrażliwych i udokumentowanym sposobem uruchamiania.
