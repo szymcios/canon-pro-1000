@@ -214,6 +214,36 @@ Interpretacja: pojedyncze zapytanie nie zmieniło raportowanego stanu IPP ani os
 
 Status E1.5: **częściowe**. Do domknięcia potrzebna jest obiektywna obserwacja naturalnego czuwania (panel/LED, dźwięk lub miernik energii/Home Assistant) wokół jednego zapytania, po odpowiednio długim okresie bez odpytywania. Do tego czasu nie uruchamiać cyklicznego odpytywania (A5).
 
+Zapis stanu i decyzji (2026-12-22): właściciel potwierdził, że obecnie nie posiada miernika energii ani Home Assistant; dopuszcza zakup elementu pomiarowego w przyszłości. Pasywne sprawdzenie mDNS nie wykryło HA ani typowych urządzeń pomiarowych/automacji (`_home-assistant`, `_shelly`, `_esphomelib`, `_tasmota`, `_z2m-web` — 0 trafień); na NAS działają kontenery Immich, bez HA/miernika. E1.5 pozostaje otwarte jako częściowe; nie wykonano kolejnych zapytań do drukarki. A5 (cykliczne uruchamianie) pozostaje wstrzymane do czasu udostępnienia miernika i ponowienia testu naturalnego czuwania z jednym zapytaniem. Wymagania dla przyszłego miernika (bez wyboru modelu): lokalny odczyt (API/MQTT/HA), próbkowanie 1–5 s, pomiar mocy i energii, brak konieczności chmury oraz brak sterowania przekaźnikiem — nie sterujemy zasilaniem drukarki.
+
+## E1.6 — macierz dostępności danych i rekomendacja minimalnego zestawu źródeł
+
+Data: 2026-12-22. Podstawa: E1.1–E1.5, E0.3 i skrypt E1.7. Status E1: E1.1, E1.2, E1.4, E1.6 i E1.7 wykonane; E1.3 zablokowane (SNMP niedostępny); E1.5 częściowe (brak miernika/HA; A5 wstrzymane).
+
+| Obszar danych | Źródło | Dostępność | Ograniczenia | Rola w E3–E4 |
+|---|---|---|---|---|
+| Stan urządzenia, przyczyny, kolejka, firmware, `printer-up-time` | IPP `Get-Printer-Attributes` | Dostępne; czas odpowiedzi 0,37–0,98 s z NAS/Maca | Brak pola stanu czuwania/uśpienia i czasu zmiany stanu; wpływ pojedynczego zapytania na czuwanie nieweryfikowalny bez miernika (E1.5) | Podstawowy sygnał statusu i zdrowia |
+| 12 tuszy + MC | IPP i Remote UI (`prninfo_data.cgi`) | Dostępne, wartości spójne między źródłami | Poziomy zgrubne (klasy 10%), MC w skali 0–80 (80 = ostrzeżenie o zapełnieniu), to nie ml; brak licznika czyszczeń | Trend i alerty, walidacja krzyżowa IPP ↔ Remote UI |
+| Ustawienia urządzenia (power save, silent, agitation, dry level) | Remote UI gettery `ut_data.cgi`, `machininfo_data.cgi` | Odczytane jednorazowo | Znaczenie kodów niepotwierdzone; `POWER_SAVE_*` to ustawienia, nie bieżący stan czuwania; wyłącznie odczyt | Snapshot konfiguracji bazowej |
+| Historia zadań: czasy, status, media, rozmiar, `TOTAL_INK`, 12 kolorów, `USED_AREA` | Remote UI `job_log_data.cgi` przez `scripts/read_printer.py` | Pełny odczyt: 47 wpisów (37 OK, 10 CANCEL) | Retencja nieznana; estymaty tuszu wg Canona ±15% i bez odprowadzeń przy czyszczeniu; anulowane mają `TOTAL_INK = 0`, ale niezerowe `USED_AREA`; `DOC`/`USER` redagowane | Główne źródło korelacji zużycia z zadaniami i wykrywania przerw |
+| Eksport Accounting Manager | Aplikacja lokalna (GUI) | 14/47 wpisów, 43 kolumny; 14/14 koreluje z Remote UI po +1 h | Ręczny eksport, magazyn USB nieaktualny (brak 33 zadań); wymaga ponownego pobrania logów z sieci w aplikacji | Opcjonalna weryfikacja ręczna; nie zależność kolektora |
+| SNMP Printer-MIB | Port 161 | Niedostępny (zamknięty/filtrowany) | Brak zmian konfiguracji w E0–E1 | Wykluczony z minimalnego zestawu |
+| Liczniki czyszczeń i historia konserwacji | IPP / Remote UI | Niedostępne | Brak jawnego licznika; nie wnioskować z szumu ani samych poziomów tuszu | Poza minimalnym zestawem; ewentualne hipotezy w E5 |
+| Pobór mocy / energia | Lokalny miernik | Brak obecnie; właściciel może dokupić w przyszłości | Brak HA/miernika w sieci; wymagany lokalny odczyt, próbkowanie 1–5 s, bez sterowania przekaźnikiem | Warunek domknięcia E1.5, pełnego kosztu w E4 i ewentualnej sygnatury czyszczenia |
+| Temperatura i wilgotność | Home Assistant / czujniki | Brak HA obecnie | Nieobecne; nie blokuje prototypu E3 na danych symulowanych | Opcjonalne w E4 po dostarczeniu źródła |
+| Stan czuwania / panel / LED | Obserwacja fizyczna właściciela | Tylko ręczna | Nieudostępniane przez IPP/Remote UI | Jednorazowa weryfikacja E1.5 |
+| `ut_get_use_record` (liczniki stron/kopii) | Remote UI | Odczytane, ale niespójne (`PRODUCT_TOTAL = 0`, wartości rzędu 10^9) | Nie traktować jako wiarygodnych liczników stron | Wykluczone |
+
+### Rekomendacja minimalnego zestawu źródeł dla E3–E4
+
+1. **Rdzeń kolektora:** deterministyczny skrypt Python 3 (biblioteka standardowa) na NAS, bez LLM w pętli: pojedyncze IPP `Get-Printer-Attributes` + gettery Remote UI `GETINFO=0` + stronicowana historia `job_log_data.cgi` — zgodnie z `scripts/read_printer.py`. NAS ma `python3` i `curl`, brak `ipptool` nie blokuje IPP (własny request IPP z biblioteki standardowej). Tylko operacje odczytowe; sesja Remote UI wylogowywana; identyfikatory redagowane; surowe dane wyłącznie lokalnie poza repozytorium.
+2. **Magazyn i format:** w E3 wybrać prosty lokalny format append-only (JSONL/CSV lub lokalne SQLite) po ustaleniu wymagań; bez zewnętrznej bazy i chmury. Brak danych zapisywać jako brak/null, nie zero.
+3. **Częstotliwość:** jednorazowe ręczne uruchomienie jest potwierdzone. E3 najpierw na danych symulowanych/zarejestrowanych i w trybie dry-run; **A5 (cykliczny odczyt) pozostaje wstrzymane** do domknięcia E1.5 i osobnej decyzji właściciela. Po zakupie miernika wykonać test naturalnego czuwania i pojedynczego zapytania, dopiero potem rozważyć małą częstotliwość odpytywania.
+4. **Klasyfikacja zdarzeń:** wychodzić od historii zadań (czasy, status, zużycie, przerwy) i zmian markerów; czyszczenia oznaczać jako kandydatów/hipotezy, a nie potwierdzone zdarzenia, dopóki nie będzie sygnatury (np. z energii). Utrzymywać niepewność i liczbę próbek.
+5. **Opcjonalnie poza rdzeniem:** ręczny eksport Accounting Manager do kontroli krzyżowej; miernik energii i Home Assistant po zakupie/udostępnieniu. SNMP, liczniki czyszczeń i `ut_get_use_record` wykluczone z minimalnego zestawu.
+6. **Prywatność:** do repozytorium trafiają kod, testy i zanonimizowane podsumowania; bez adresów IP/MAC, numerów seryjnych, nazw dokumentów i użytkowników.
+7. **E4:** baseline 14–30 dni naturalnego użytkowania dopiero po testach prototypu E3 i decyzji o uruchomieniu zbierania; bez wymuszania przerw, wydruków ani czyszczeń, z dostępnymi źródłami (energia/temperatura dopiero po dostarczeniu).
+
 ## Wnioski i ograniczenia
 
 - E1.1 dostarcza strukturę menu i odczyty tylko-do-odczytu, w tym historię zadań z rozbiciem na kolory/tusze; nie ujawnia licznika czyszczeń ani częstotliwości system cleaning.
