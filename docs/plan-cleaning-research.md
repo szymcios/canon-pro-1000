@@ -205,8 +205,8 @@ Wiarygodność oznaczona: **potwierdzone** (dowód offline/oficjalny/wielokrotny
 ### 10.3b F3 — ścieżka wysyłkowa aktualizatora (wf-expert; raport: `local-data/firmware/report-f3.md`)
 - **Werdykt: dekoder po stronie DRUKARKI, nie w exe (wysoka pewność).** PC = „pipeta" z MD5: zero silników krypto/kompresji, brak tabel codebook, DATA000 ≡ .rsrc bajt-w-bajt, wysyłka = surowa pakietaryzacja.
 - Transport USB: SetupDi→CreateFileW→WriteFile/DeviceIoControl (nie spooler, nie WinUSB); koperta **BJLSTART/BJLEND** + binarne bloki; negocjacja IEEE-1284 `CMD:PLI/IVEC/IVECPLI`; `MpUsbMon`.
-- **Adler-32** (~VA 0x516530) = suma pomocnicza (integralność bloków/nagłówków), nie dekoder; hdr4 ramki to raczej tag/typ (2 stałe typy + licznik col0), nie adler32(body).
-- Korekta adresów: `DATA%03d` VA **0x54FB48** (.rdata +0x401A00); .text +0x400C00. Expert bez shella → werdykt stringowy; **weryfikacja objdump w toku (subagent C)**: pętla wysyłkowa, xrefy Adler, brak loop transformacji PC-side.
+- **Adler-32 (KOREKTA po objdump):** = **hash nazwy ścieżki do mutexów Canon CNM** (`CNMSHARE_MUTEX`, `Global\objectfilemutex_cnmshare-%s-%08x`; funkcja 0x5164F0, 1 call z 0x5166C0), **NIE suma payloadu/bloków BJL**. Hipoteza „hdr4=adler32(body)" odrzucona.
+- **Weryfikacja objdump WYKONANA (subagent C; `local-data/firmware/f3-verify/report.md`): PC-side transformacja WYKLUCZONA instruktażowo.** Jedyne WriteFile 0x515830 = memcpy verbatim (1 caller); zero opcode transformacji (xor/shift/rotate) w send/transport/uplink; loader 0x402090→0x401df0 zwraca ptr prosto do .rsrc. Framing inline 0x406940: `ESC[K\x02\x00\x00\x1fBJLSTART\n` + ciało verbatim + `BJLEND\n`, chunk 2000/5000. Szablony BJL w .data („ControlMode=Driver/$JobType=Mnt") = martwe statyki (0 referencji).
 - Strategia: kontynuować region B known-plaintext + MI (dekoder printer-side → kodowanie odwracamy z payloadu). Walidacja zdekodowanego: ARM/Thumb + PIXMA_SIG + entropia (MD5000 waliduje zakodowany, nie zdekodowany).
 
 ### 10.4 Service mode / EEPROM (#1 metodologia + #3 fora)
