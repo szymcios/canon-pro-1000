@@ -1,12 +1,12 @@
 # E0–E1 — plan wykonawczy: dostęp i inwentaryzacja danych
 
 Data: 2026-12-22  
-Status: **E0 rozpoczęty; E1 oczekuje na potwierdzenie dostępności**  
+Status: **E0 rozpoczęty; sieć gościnna skonfigurowana, brak potwierdzonego dostępu z sieci głównej; E1 oczekuje na potwierdzenie dostępności**  
 Dokument nadrzędny: [plan projektu](../README.md).
 
 ## Cel i aktualny stan
 
-Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Nie potwierdzono jeszcze dostępu z głównej sieci, NAS, odczytów, wersji firmware ani historii zadań. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta.
+Właściciel zgłosił prawdopodobne połączenie drukarki z Wi-Fi. Nie potwierdzono jeszcze dostępu z głównej sieci, NAS, odczytów, wersji firmware ani historii zadań. Nie ustalono jednoznacznie przyczyny wcześniejszych problemów z Wi-Fi. Żaden test fizyczny nie został wykonany przez agenta. Diagnostyka sieci z 2026-12-22 (poniżej) nie wykryła drukarki z głównej sieci; wskazuje na izolację sieci gościnnej względem głównej lub brak aktywnego połączenia drukarki.
 
 Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-1000 lokalnie, zanim wybierzemy technologię kolektora i sposób wykrywania czyszczeń. To nie jest jeszcze etap optymalizacji konserwacji ani automatycznego drukowania.
 
@@ -18,6 +18,7 @@ Cel bieżącej pracy: ustalić, jakie rzeczywiste dane można odczytać z PRO-10
 | E0.2 | Wejść na Remote UI z Maca lub iPhone'a w głównej sieci | Właściciel | Do wykonania | Panel odpowiada; zanotowany wynik bez zmian ustawień |
 | E0.3 | Sprawdzić dostęp z docelowego hosta lokalnego (NAS) | Agent lokalny / właściciel | Zależne od E0.2 | Host osiąga panel lub udokumentowano przyczynę braku dostępu |
 | E0.4 | Inwentaryzacja egzemplarza i stanu początkowego | Właściciel + agent | Zależne od E0.2 | Model, firmware, stan zasilania, dostępne ustawienia konserwacji odczytane lub oznaczone jako niedostępne |
+| E0.5 | Porównać widoczność drukarki z sieci głównej i gościnnej | Właściciel + agent | Do wykonania | Jednoznaczny wynik: brak połączenia drukarki, izolacja sieci albo działający dostęp; bez zmian konfiguracji routera |
 | E1.1 | Inwentaryzacja Remote UI | Agent lokalny / właściciel | Zależne od E0 | Lista ekranów, pól i rzeczywistych odczytów |
 | E1.2 | Test odczytu atrybutów IPP | Agent lokalny | Zależne od E0 | Zidentyfikowany URI usługi i wynik Get-Printer-Attributes; brak zadania druku |
 | E1.3 | Test standardowej Printer-MIB SNMP | Agent lokalny | Zależne od E0 | Wąski, odczytowy test za zgodą właściciela, jeśli usługa już dostępna; brak zmian w drukarce |
@@ -36,6 +37,24 @@ Zadania E1.1–E1.4 początkowo realizować sekwencyjnie na fizycznym urządzeni
 5. Na tym etapie niczego nie zmieniać i nie otwierać funkcji wykonujących konserwację. Jeżeli wystąpi logowanie lub ostrzeżenie certyfikatu, zanotować sytuację; nie wyłączać zabezpieczeń w celu uzyskania dostępu.
 
 Brak odpowiedzi: sprawdzić, czy urządzenia są w tej samej podsieci lub czy istnieje dozwolona trasa między nimi, czy nie działa izolacja klientów, oraz czy adres został przydzielony. Nie wystawiać panelu do internetu. Brak odpowiedzi nie jest dowodem awarii drukarki.
+
+## Ustalenia diagnostyki sieciowej (2026-12-22)
+
+Diagnostyka wykonana lokalnie z komputera w głównej sieci, wyłącznie odczytowo:
+
+- Drukarka nie została wykryta z głównej sieci: brak odpowiedzi na ping, brak ogłoszeń Bonjour/IPP, brak wpisu ARP dla jej adresu sprzętowego i brak otwartych portów drukarki na aktywnych hostach. Istniejąca kolejka CUPS ma status Offline. Nie uzyskano adresu IP ani połączenia z urządzeniem.
+- Dedykowana sieć gościnna 2,4 GHz jest skonfigurowana zgodnie z wymaganiami PRO-1000: WPA2-PSK, PMF Capable (nie Required), tryb 802.11 obejmujący b/g/n. Aktywny scenariusz gościa pozwala klientom tej samej sieci gościnnej komunikować się między sobą. Ustawienia nie wyglądają na uszkodzone.
+- Komputer diagnostyczny pracował w głównej sieci (5 GHz, WPA2/WPA3), a nie w sieci gościnnej. Sieci gościnne są zwykle celowo odseparowane od głównej; router może też filtrować multicast/Bonjour między SSID. To wyjaśnia brak widoczności bez zakładania awarii drukarki.
+- Najbardziej prawdopodobne przyczyny: (a) drukarka nie jest aktualnie połączona z siecią gościnną lub jest wyłączona, (b) izolacja sieci gościnnej względem głównej. Nie rozstrzygnięto, która z nich zachodzi. Nie zmieniano ustawień routera ani drukarki.
+
+Opcje docelowe (od najprostszej, do decyzji właściciela):
+
+1. **Ethernet do głównej sieci** — najlepsza i preferowana w README: kabel do routera/LAN, wyłączenie Wi-Fi w drukarce (tryby nie mogą działać jednocześnie), rezerwacja DHCP. Drukarka staje się natywnym urządzeniem sieci głównej.
+2. **Drukarka w głównej sieci przez Wi-Fi 2,4 GHz** — jeśli główna sieć oferuje kompatybilny tryb WPA2/AES i PMF Capable; zmiana dotyczy tylko drukarki.
+3. **Reguła w routerze** — sprawdzić, czy panel udostępnia wyjątek dostępu gościa do LAN/ACL dla jednego urządzenia. Wiele firmware'ów stock tego nie przewiduje; nie wyłączać izolacji gości globalnie.
+4. **Wąski most/proxy na hoście z dwoma interfejsami** (np. Raspberry Pi/mini PC): Ethernet w sieci głównej + Wi-Fi jako klient sieci gościnnej, forwarding/NAT i firewall tylko dla adresu IP drukarki i portów 631/9100/80/443/161, opcjonalnie reflektor mDNS; w CUPS drukarka po stałym IP. Albo prostszy wariant: kolektor w sieci gościnnej wysyła dane do głównej sieci, jeśli nie jest potrzebny wydruk z sieci głównej.
+
+Następny krok: E0.1 (stan WLAN i IPv4 z LCD) oraz E0.5 (skan z sieci gościnnej i porównanie z główną). Jeśli drukarka pojawi się tylko w sieci gościnnej, izolacja zostanie potwierdzona.
 
 ## Zakres inwentaryzacji danych E1
 
