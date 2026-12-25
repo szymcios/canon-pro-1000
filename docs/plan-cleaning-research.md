@@ -1,7 +1,7 @@
 # Plan badań nad czyszczeniami — pełna wiedza o konserwacji PRO-1000
 
 Data: 2026-12-22<br>
-Status: **research wykonany (2026-12-22, subagenci #1 GitHub RE / #2 sterownik lokalny / #3 fora); protokół IVEC PRO-1000 potwierdzony offline (System Cleaning = `Cleaning type=choke`, inferencja); F1+F2 (ekstrakcja/triage DATA000, Qwen Flash) w toku; tory S/M/B do decyzji właściciela; nic nie uruchomiono na drukarce**
+Status: **research wykonany (2026-12-22, subagenci #1 GitHub RE / #2 sterownik lokalny / #3 fora); protokół IVEC PRO-1000 potwierdzony offline (System Cleaning = `Cleaning type=choke`, inferencja); F1+F2 (ekstrakcja/triage DATA000, Qwen Flash) w toku; tory S/M/B do decyzji właściciela; nic nie uruchomiono na drukarce. Aktualizacja 2026-12-25: Shelly Plug PM Gen3 podłączony do sieci i zweryfikowany lokalnym odczytem read-only PM1 (bez chmury, bez przekaźnika); E4/Faza 0 i A5 nieuruchomione**
 Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) · [E2 firmware](e2-firmware-analysis.md) · [inwentaryzacja E1](inventory-e1.md) · [prototyp E3](e3-prototype.md) · [audyt E0–E1](audit-e0-e1-2026-12-22.md).
 
 **Cel:** ustalić, *kiedy*, *jak* i *ile* tuszu zużywają czyszczenia i automatyczna konserwacja PRO-1000 oraz jakie progi/parametry/ liczniki producent pomija w dokumentacji. Wyłącznie obserwacja, odczyt i analiza offline; bez modyfikacji firmware, bez wymuszania czyszczeń, bez pogorszenia jakości/drożności głowicy PF-10.
@@ -19,7 +19,7 @@ Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) ·
 - **Nowa obserwacja:** `printer-up-time` ≈ 14,78 mln s ≈ **171 dni nieprzerwanej pracy** (od ~początku lipca 2026). Skoro drukarka nie była restartowana, w tym oknie nie wystąpiły zdarzenia „startup cleaning” — cały odpad konserwacyjny to idle/prep/okresowe. To zawęża analizę i jest mocnym punktem zaczepienia dla E4/E5.
 - Błędy z historii to zdarzenia **papier/klapa** (1000 = brak papieru, 1270 = otwarta klapa podajnika, 2114 = niezgodność ustawień papieru), **nie awarie czyszczenia** — negatywny, ale użyteczny wynik.
 - E2 metadane: `DATA000` 290 319 204 B = 4 B + 18 144 950 bloków po 16 B; hipoteza **transpozycji nibbli** (16 kolumn × ~16 wartości, >99,98%); aktualizator `RomVUp` przez USB; `.text` = 1,2 MB; format-stringi `DATA%03d`/`LMD5%03d`/`VER%03d` (UTF-16, `.rdata` od `0x14e148`); brak zewnętrznej biblioteki kompresji/szyfrowania (poza MD5 CryptoAPI).
-- E3 prototyp offline (21 testów OK). Shelly Plug PM Gen3 zakupiony, instalacja **2026-12-23** (tylko monitoring, bez przekaźnika).
+- E3 prototyp offline (21 testów OK). Shelly Plug PM Gen3 zainstalowany i podłączony do sieci **2026-12-25** (lokalny odczyt PM1 zweryfikowany; tylko monitoring, bez przekaźnika).
 - **Sterownik PRO-1000 zainstalowany lokalnie:** `/Library/Printers/PPDs/Contents/Resources/CanonIJPRO1000series.ppd.gz` oraz `/Library/Printers/Canon/BJPrinter/Resources/Database/CIJPRO1000series.db` (jest też `CIJPRO1v11series.db`).
 
 ## 2. Nowe źródła i ustalenia z researchu (2026-12-22)
@@ -94,10 +94,10 @@ Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) ·
 | M3 | Weryfikacja wejścia w service mode (kombinacja przycisków / software serwisowy), właściciel obecny, **bez zapisów/resetów** | Potwierdzone wejście lub blokada |
 | M4 | **Odczyt** liczników serwisowych/EEPROM (czyszczenia, purge, waste) — read-only | Ukryte liczniki konserwacji lub udokumentowany brak dostępu |
 
-### Tor B — behawioralny / pomiary (E4/E5) · po instalacji Shelly 2026-12-23
+### Tor B — behawioralny / pomiary (E4/E5) · Shelly w sieci od 2026-12-25
 | ID | Zadanie | Kryterium |
 |---|---|---|
-| B1 | Instalacja Shelly + odczyt energii (bez przekaźnika), próbkowanie 1–5 s | Stabilny lokalny odczyt |
+| B1 | Instalacja Shelly + odczyt energii (bez przekaźnika), próbkowanie 1–5 s | ✅ 2026-12-25: gniazdko w sieci (mDNS `_shelly._tcp`), odczyt lokalny PM1 read-only działa (`apower` 9–13 W z drukarką w spoczynku, bez chmury, bez przekaźnika); próbkowanie ciągłe/Faza 0 — do decyzji właściciela |
 | B2 | E4 baseline 14–30 dni naturalnego użytkowania; korelacja energia + markery + MC-20 + historia | Zsynchronizowany zbiór zdarzeń |
 | B3 | E5 klasyfikacja sygnatur: idle/startup/prep/cleaning/agitation; niepewność | Macierz sygnatur |
 | B4 | Ważenie MC-20 przy naturalnej wymianie (E4.1) | Masa odpadu + kalibracja |
@@ -116,7 +116,7 @@ Dokumenty nadrzędne: [README](../README.md) · [plan E0–E1](plan-e0-e1.md) ·
 1. **F1–F3 + D1–D3** (offline, zero ryzyka, najszybsze go/no-go + modelowy słownik komend) — równolegle.
 2. **R1–R3** (research, równolegle, agenci).
 3. **S1–S8** (sieć read-only, po zgodzie właściciela).
-4. **B1–B4** (po instalacji Shelly 2026-12-23).
+4. **B1–B4** (Shelly w sieci od 2026-12-25; B1 zweryfikowane read-only, Faza 0/E4 do decyzji).
 5. **M1–M4** (service manual/mode, po zgodzie i pozyskaniu manuala).
 6. **F5–F8** (głębokie dekodowanie, zależne od F3/F5).
 
@@ -324,7 +324,7 @@ Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-10
 - **F (firmware offline): F1+F2 w toku** (Qwen Flash); F3–F8 zależne od wyniku.
 - **S (sieć read-only): do decyzji** — nowy kandydat: IVEC `GetStatus`/`GetCapability` (zgoda, bez wyzwalania czyszczeń).
 - **M (service mode): doprecyzowane** — combo PRO-1000 tylko w płatnym manualu; service tool ryzyko blokady; B204 mechanicznie; iPF guide publiczny.
-- **B (pomiary): po instalacji Shelly 2026-12-23.**
+- **B (pomiary): Shelly w sieci od 2026-12-25, odczyt lokalny PM1 działa; Faza 0/E4 nieuruchomione.**
 
 ### 10.10 Framework klasyfikacji E4/E5 (subagent G; `local-data/e4-classification/framework.md` + `signatures.json`)
 - 13 sygnatur (idle/startup×5/prep/print/finished/cleaning regular/deep/choke/agitation/consumable/power_loss/error/unknown), 9 progów T1–T9 (z timingów iPF), pipeline 10-krokowy; nowa warstwa `classified.jsonl` (collector.py bez zmian, append-only, rule_version).
@@ -339,6 +339,7 @@ Post X `2110028302215999825` = Bart Trzynadlowski (Supermodel) o **Real3D Pro-10
 - IPP: tagi RFC 8010 zweryfikowane co do bajta, operacja 0x000B, allowlista 21 atrybutów, identyfikatory odrzucane przed zapisem.
 - **Test krzyżowy z `scripts/collector.py`: load_events OK** (koperta/event_id zgodne, energy_total_wh, latest_snapshot firmware 3.010).
 - Status: prototyp gotowy do integracji **PO REVIEW** (allowlista + kształt zdarzeń) → integracja collector.append_events → Faza 0 na żywym Shelly **bez sterowania przekaźnikiem** (pomiar realnego interwału apower, NTP minute_ts, Digest-auth?). A5 nieuruchomione (decyzja właściciela); Remote UI/ipps poza adapterem.
+- **Weryfikacja live 2026-12-25 (wyłącznie GET, bez zmian konfiguracji):** Shelly Plug PM Gen3 widoczny w LAN przez mDNS `_shelly._tcp`; `S3PL-30116EU`, gen 3, fw `1.7.99-plugpmg3prod1` (dostępna stabilna `2.1.1`), `auth_en=false`, chmura rozłączona, Matter nieskonfigurowany (0 fabrics), RSSI ok. -64 dBm. Po podłączeniu drukarki w spoczynku: `PM1.GetStatus` → `apower` ok. 9–13 W (pierwszy odczyt 12,6 W, ponowny 9,3 W), 229,5 V, 0,086 A, 50 Hz, `aenergy.total` 1,063 Wh przy pierwszym odczycie (1,275 Wh przy ponownym). Odczyt lokalny działa bez chmury. Dowód surowy (gitignore, IP/MAC tylko lokalnie): `local-data/e4-shelly/2026-12-25-readonly-verification.json`. Faza 0/E4 i A5 nieuruchomione; brak sterowania przekaźnikiem.
 
 ## Źródła
 
@@ -406,7 +407,7 @@ Mapa read-only + **testy kontroli dostępu well-formed** (wyjątek właściciela
 1. ✅ N zakończone (mapa sieci; IVEC counter = zużycie skumulowane do walidacji naturalnym diffem; liczniki czyszczenia tylko EEPROM).
 2. ✅ **Firmware offline-static WYCZERPANE (F2/F3/C1/C2/C4/C5)** — wartości progów NIE są statycznymi defaultami (factory-init = schemat bez wartości; dostęp runtime RAM vtable; mixed ISA). Mechanizm/ids rozwiązane. **Bez C6.**
 3. 🔶 **DECYZJA ODŁOŻONA (właściciel 2026-12-22, „zastanowimy się później"): żywa sesja service-mode + nagranie USB** — jedyna potwierdzona droga do liczników czyszczenia (PC/CT/CHOKE) + progów. Native v4718 (Jotti-clean) w VM Win offline + kabel USB + USBPcap/usbmon → trwały open-source odczyt. ⚠️ Ryzyko niezerowej TRWAŁEJ blokady SD na FW 3.010 (reguła PeterBJ „stary tool→blokada"); mitigacje: 1 wersja=1 sesja, EEPROM Save pierwszy klik, abort 002/005/006, backup. **NIE uruchamiać bez jawnej decyzji właściciela.** Alternatywy: głębszy RE codec EncComm (niepewne, offline) lub E4 behawioralny (zero ryzyka, bez liczników). Szczegóły: §11.8, service-tool/protocol-re-report.md.
-4. **E4 Shelly — DZIŚ 2026-12-23:** instalacja + Faza 0 (obserwacja, bez przekaźnika); nowa MC-20 → zważyć bez opakowania; Accounting Scheduled Acquisition (47 rekordów, korelacja).
+4. **E4 Shelly — stan 2026-12-25:** gniazdko podłączone do sieci i odczyt lokalny PM1 zweryfikowany read-only (patrz §10.11); do wykonania: review adaptera → integracja collector.append_events → Faza 0 24–48 h (obserwacja, bez przekaźnika, po decyzji właściciela); nowa MC-20 → zważyć bez opakowania; Accounting Scheduled Acquisition (47 rekordów, korelacja). A5 nieuruchomione.
 5. **Bezpieczeństwo (decyzja właściciela):** hasło admina / ACL SNMP po badaniach (drukarka czytelna dla LAN).
 6. **Synteza:** kiedy/ile tuszu na czyszczenia, progi, optymalizacja (cel projektu).
 

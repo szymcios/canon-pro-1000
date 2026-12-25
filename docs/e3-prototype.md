@@ -85,11 +85,11 @@ Wynik smoke-testu na fiksturze: `Tryb: dry-run`, 2 przygotowane zdarzenia, snaps
 ## Ograniczenia i czego E3 nie obejmuje
 
 - Prototyp nie wykonuje żadnych zapytań sieciowych; rzeczywisty odczyt nadal realizuje `scripts/read_printer.py`. Podłączenie adaptera live do kolektora i decyzja o cyklicznym uruchomieniu (A5) są osobne — E1.5 wykonane, ale A5 nieuruchomione: wymaga decyzji właściciela (A7–A9 wykonane).
-- Miernik Shelly Plug PM Gen3 został zakupiony (2026-12-22), ale nie jest jeszcze zainstalowany ani zintegrowany z prototypem; pomiar energii w E3 jest wyłącznie na danych symulowanych. Wymogi i protokół weryfikacji: [badanie miernika](research-e3-power-meter.md) oraz E1.5 w inwentaryzacji.
+- Miernik Shelly Plug PM Gen3 został zakupiony (2026-12-22), podłączony do sieci i zweryfikowany lokalnym odczytem read-only PM1 (2026-12-25), ale nie jest jeszcze zintegrowany z prototypem; pomiar energii w E3 jest wyłącznie na danych symulowanych. Wymogi i protokół weryfikacji: [badanie miernika](research-e3-power-meter.md), [plan §10.11](plan-cleaning-research.md) oraz E1.5 w inwentaryzacji.
 - Przechowywanie to lokalny JSONL + JSON; brak retencji, rotacji i szyfrowania — do ustalenia przed E4. Uprawnienia `0600` dotyczą nowo tworzonego logu; katalog zależy od systemu.
 - Brak klasyfikacji czyszczeń i brak automatycznego generowania rekomendacji wydruków — to E5/E7, nie E3.
 - Brak testu na fizycznym braku zasilania urządzenia; symulowano uszkodzenie pliku i awarię zapisu podsumowania.
 
 ## Następny krok
 
-E3 w zakresie prototypu offline jest zamknięte; E1.5 wykonane przez obserwację pojedynczego zapytania. Następne kroki: E2 offline (analiza publicznego firmware) oraz E0.4/E0.6; po instalacji Shelly Plug PM Gen3 — sprawdzenie lokalnego odczytu i stabilności pomiaru (wyłącznie monitorowanie, bez sterowania przekaźnikiem), następnie przygotowanie E4 (baseline 14–30 dni) bez wymuszania zdarzeń na drukarce.
+E3 w zakresie prototypu offline jest zamknięte; E1.5 wykonane przez obserwację pojedynczego zapytania. Następne kroki: E2 offline (analiza publicznego firmware) oraz E0.4/E0.6; Shelly Plug PM Gen3 — lokalny odczyt PM1 zweryfikowany 2026-12-25 (wyłącznie monitorowanie, bez sterowania przekaźnikiem), do wykonania review adaptera, Faza 0 i przygotowanie E4 (baseline 14–30 dni) bez wymuszania zdarzeń na drukarce.

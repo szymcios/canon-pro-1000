@@ -27,7 +27,7 @@
 | **D — sterownik lokalny** | ✅ WYKONANE: IVEC (regular/deep/choke, grupy→kolory, SystemCleaning=choke); kody błędów/mediów; GetStatus bez liczników czyszczenia |
 | **S — sieć read-only** | ✅ **N ZAKOŃCZONE:** SNMP UDP 161 otwarty (korekta E1) + OID 1602.1.5.1.6.* cache IVEC bez auth; **IVEC counter = skumulowane zużycie** (12 kanałów, A4=70, m²) bez auth; BJNP/PIPS joblog 1:47 bez auth (26 pól, ml×1000/m²×10000); RUI sesja bez hasła + joblog.open 47/47; **liczniki czyszczenia NIEDOSTĘPNE sieciowo → tylko EEPROM/service mode**; kandydaci WSD/CHMP/Accounting |
 | **M — service mode/manual** | ✅ transkrypcje 00–15 + appendix 09; **glossary PC/CT definitywnie BRAK**; combo s.405; EEPROM counters (PC/CT/CHOKE) semantyka ❓→diff; Service Tool dostępność rozstrzygnięta (ST) |
-| **B — pomiary E4/E5** | framework + adapter Shelly/IPP (56 testów OK); Shelly instalacja **2026-12-23**; E4 nieuruchomione; MC-20 nowa dostawa 2026-12-23 (zważyć) |
+| **B — pomiary E4/E5** | framework + adapter Shelly/IPP (56 testów OK); Shelly Plug PM Gen3 **w sieci i zweryfikowany read-only PM1 2026-12-25** (bez chmury, bez przekaźnika; z drukarką w spoczynku ok. 9–13 W); E4/Faza 0 nieuruchomione; MC-20 nowa dostawa 2026-12-23 (zważyć) |
 | **R — research** | ✅ WYKONANE: GitHub RE, fora, manual sourcing, Service Tool, firmware versions |
 
 ## 2. Kluczowe ustalenia (VERIFIED)
@@ -64,7 +64,7 @@
 - **Service Tool (gitignore):** `local-data/service-tool/` (D1/D2 ✅: native4718.exe Jotti-clean, extracted/payloads/, triage-report.md, protocol-re-report.md, disasm-st-*.txt, st_*.py; binaria NIE pushować).
 - **iPF (gitignore):** `local-data/service-guides/` — report.md, deep-extraction.md, error-codes.md/.json, masses-verify.md.
 - **Utility/Accounting (gitignore):** `local-data/utility-analysis/` (report.md, deep-report.md), `local-data/accounting-analysis/report.md`.
-- **E4 (gitignore):** `local-data/e4-classification/` (framework.md, signatures.json), `local-data/e4-adapter/` (adapter.py, 56 testów, fixtures).
+- **E4 (gitignore):** `local-data/e4-classification/` (framework.md, signatures.json), `local-data/e4-adapter/` (adapter.py, 56 testów, fixtures), `local-data/e4-shelly/` (surowe odczyty read-only z 2026-12-25, w tym IP/MAC tylko lokalnie).
 - **Skrypty (pushowane):** `scripts/read_printer.py`, `scripts/collector.py`, `firmware/firmware_probe.py`.
 
 ## 5. SUBAGENCY sesji wznowionej
@@ -76,7 +76,7 @@
 ## 6. DECYZJE PENDING (właściciel)
 1. **Service Tool:** **technik Canona ODRZUCONY przez właściciela.** Źródła kopii istnieją (eBay v6310 ~$6 PRO-1000 listed / gratis v4718 shpgn hasło „1"), ale nieautoryzowane; ryzyko trwałej blokady przy złej wersji. Na teraz właściciel wybrał **opcję C (RE firmware, subagenty Flash)** + inspekcję aplikacji (C3). Jeśli C zawiedzie → rozważyć eBay/free (VM/hash/1 wersja=1 sesja) lub DIY read-only po RE protokołu. Cel: liczniki czyszczenia PC/CT/CHOKE + progi.
 2. **Transkrypcje manuala:** ✅ ZAKOŃCZONE (00–15 + appendix 09; glossary definitywnie brak; nic nie czeka na vision). Otwarte ❓ wymagają sprzętu/diffu (PC/CT/CHOKE, W=, IL, 6500/1720, initial fill volume, wetting definition).
-3. **E4 Shelly:** instalacja 2026-12-23; review adaptera → integracja z collector.py → Faza 0 (bez przekaźnika). Nowa MC-20 dostawa 2026-12-23 → zważyć bez opakowania.
+3. **E4 Shelly:** gniazdko podłączone do sieci i odczyt lokalny PM1 zweryfikowany 2026-12-25 (model `S3PL-30116EU`, gen 3, fw `1.7.99`, `auth_en=false`, chmura rozłączona, Matter nieskonfigurowany, RSSI ok. -64 dBm; z drukarką w spoczynku ok. 9–13 W / 229,5 V / 0,086 A; szczegóły plan §10.11). Do zrobienia: review adaptera → integracja z collector.py → Faza 0 24–48 h (bez przekaźnika, po decyzji właściciela). Nowa MC-20 dostawa 2026-12-23 → zważyć bez opakowania.
 4. **A5 cykliczny polling:** nieuruchomione (decyzja właściciela).
 5. **Upgrade FW 4.000:** wstrzymany (ryzyko auth).
 6. **Bezpieczeństwo urządzenia (N):** `g_password_enable=0` (hasło admina nieustawione) + SNMP otwarty + BJNP bez auth = drukarka czytelna dla całego LAN. Rekomendacja: ustawić hasło admina / ACL SNMP po zakończeniu badań (zmiana konfiguracji = wyłączna decyzja właściciela; agent nie zmienia).
@@ -87,7 +87,7 @@
 1. **Walidacja semantyki IVEC counter** (skumulowane zużycie: ml/A4/m²) przez naturalny diff — przed/po wymianie kasety lub użytecznym wydruku; pojedyncze odczyty BJNP, nie polling. Nowy element bilansu bez service mode.
 2. ✅ **Firmware offline-static WYCZERPANE (F2/F3/C1/C2/C4/C5)** — wartości progów NIE są statycznymi defaultami (factory-init = schemat bez wartości; runtime RAM vtable; mixed ISA). Mechanizm/ids rozwiązane. **Bez C6.** Ścieżka do wartości = żywa sesja service-mode (decyzja **ODŁOŻONA**, §6.8) lub E4 behawioralny (zero ryzyka).
 3. **Decyzja Service Tool** (technik/eBay/gratis) → EEPROM Save diff (PC/CT/CHOKE) za zgodą → realne liczniki czyszczeń (jedyne źródło).
-4. **E4 Shelly** (2026-12-23) → baseline realne zużycie; **Accounting Scheduled Acquisition** (sieć, 47 rekordów) → korelacja zadań.
+4. **E4 Shelly** (stan 2026-12-25: w sieci, odczyt lokalny PM1 działa) → review adaptera → Faza 0 → baseline realne zużycie; **Accounting Scheduled Acquisition** (sieć, 47 rekordów) → korelacja zadań. A5 nieuruchomione.
 5. **Bezpieczeństwo (decyzja właściciela):** ustawić hasło admina / ograniczyć SNMP po badaniach (drukarka czytelna dla LAN).
 6. **Synteza:** kiedy/ile tuszu na czyszczenia, progi, optymalizacja (cel projektu).
 

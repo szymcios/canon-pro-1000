@@ -1,6 +1,6 @@
 # E3 — dobór miernika i protokół weryfikacji (2026-12-22)
 
-Status: rekomendacja do pilotażu; **2026-12-22 właściciel zakupił Shelly Plug PM Gen3 (opis: inteligentne gniazdko pomiaru energii, Matter, Wi-Fi, 16A, 3680W)** — sprzęt posiadany, jeszcze nieinstalowany i nieprzetestowany. Uzupełnia README i audyt E0–E1, nie zmienia kodu ani planu aktywnego agenta E3.
+Status: rekomendacja do pilotażu; **2026-12-22 właściciel zakupił Shelly Plug PM Gen3 (opis: inteligentne gniazdko pomiaru energii, Matter, Wi-Fi, 16A, 3680W)** — sprzęt podłączony do sieci i zweryfikowany lokalnym odczytem read-only PM1 (2026-12-25, bez chmury i bez sterowania przekaźnikiem); szczegóły [plan §10.11](plan-cleaning-research.md). Uzupełnia README i audyt E0–E1, nie zmienia kodu ani planu aktywnego agenta E3.
 
 Aktualizacja po zakupie: przed instalacją potwierdzić dokładny wariant urządzenia i czy występuje funkcja przekaźnika (opis sprzedawcy bywa mylący). Zgodnie z zasadami projektu miernik służy wyłącznie do monitorowania; nie używać sterowania przekaźnikiem ani odcinania zasilania drukarki. Odczyt lokalny (RPC/MQTT), bez wymogu chmury; po podłączeniu sprawdzić stabilność próbkowania i zgodność całki mocy z `aenergy` bez wymuszania cykli drukarki.
 
